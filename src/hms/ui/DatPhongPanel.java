@@ -1,0 +1,390 @@
+package hms.ui;
+
+import hms.controller.DatPhongController;
+import hms.model.*;
+import hms.service.NghiepVuException;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class DatPhongPanel extends JPanel {
+    private final DatPhongController controller = new DatPhongController();
+    private static final DateTimeFormatter FMT_GIO = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final DefaultTableModel modelPhieu = new DefaultTableModel(
+        new String[]{"Mã phiếu", "Mã KH", "Tên khách hàng", "Số phòng", "Số khách (NL/TE)", "Ngày nhận (Check-in)", "Ngày trả (Check-out)", "Kênh", "Trạng thái", "Tổng dự kiến"}, 0
+    ) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JTable tblPhieu = new JTable(modelPhieu);
+    private List<PhieuDatPhong> dsPhieu = Collections.emptyList();
+
+    public DatPhongPanel() {
+        setLayout(new BorderLayout(8, 8));
+        setBackground(ThemeHMS.BG_LIGHT);
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        top.setBackground(ThemeHMS.BG_LIGHT);
+        JButton btnDatMoi = new JButton("Đặt phòng mới (UC-07/08/09)");
+        JButton btnHuy = new JButton("Hủy phiếu (UC-11)");
+        JButton btnQuet = new JButton("Quét quá hạn (UC-13)");
+        JButton btnIn = new JButton("In phiếu xác nhận");
+        JButton btnTaiLai = new JButton("Tải lại");
+
+        ThemeHMS.stylePrimaryButton(btnDatMoi);
+        ThemeHMS.styleSecondaryButton(btnHuy);
+        ThemeHMS.styleSecondaryButton(btnQuet);
+        ThemeHMS.styleSecondaryButton(btnIn);
+        ThemeHMS.styleSecondaryButton(btnTaiLai);
+
+        btnDatMoi.addActionListener(e -> moDialogDatPhong());
+        btnHuy.addActionListener(e -> xuLyHuyPhieu());
+        btnQuet.addActionListener(e -> {
+            try {
+                int n = new hms.service.QuanLyDatPhongService().quetQuaHan();
+                JOptionPane.showMessageDialog(this, "Đã xử lý " + n + " phiếu quá hạn giữ phòng / quá hạn cọc.");
+                taiDanhSach();
+            } catch (NghiepVuException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        btnIn.addActionListener(e -> xuLyInPhieu());
+        btnTaiLai.addActionListener(e -> taiDanhSach());
+
+        top.add(btnDatMoi);
+        top.add(btnHuy);
+        top.add(btnQuet);
+        top.add(btnIn);
+        top.add(btnTaiLai);
+        add(top, BorderLayout.NORTH);
+
+        tblPhieu.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        ThemeHMS.styleTable(tblPhieu);
+        add(new JScrollPane(tblPhieu), BorderLayout.CENTER);
+        taiDanhSach();
+    }
+
+    public void taiDanhSach() {
+        modelPhieu.setRowCount(0);
+        try {
+            Map<String, String> tenKHMap = new HashMap<>();
+            for (KhachHang kh : controller.timKhachHang("")) {
+                tenKHMap.put(kh.getMaKH(), kh.getHoTen());
+            }
+            dsPhieu = controller.layDanhSachPhieu();
+            for (PhieuDatPhong p : dsPhieu) {
+                StringBuilder dsPhongStr = new StringBuilder();
+                int tongNL = 0, tongTE = 0;
+                for (ChiTietDatPhong ct : p.getChiTietList()) {
+                    if (dsPhongStr.length() > 0) dsPhongStr.append(", ");
+                    dsPhongStr.append(ct.getSoPhong());
+                    tongNL += ct.getSoNguoiLon();
+                    tongTE += ct.getSoTreEm();
+                }
+                String tenKH = tenKHMap.getOrDefault(p.getMaKH(), "");
+                String gioNhan = p.getNgayNhan() != null ? p.getNgayNhan().atTime(ThamSoHeThong.getInstance().getGioNhanChuan()).format(FMT_GIO) : "";
+                String gioTra = p.getNgayTra() != null ? p.getNgayTra().atTime(ThamSoHeThong.getInstance().getGioTraChuan()).format(FMT_GIO) : "";
+                modelPhieu.addRow(new Object[]{
+                    p.getMaPhieu(), p.getMaKH(), tenKH, dsPhongStr.toString(),
+                    tongNL + " NL / " + tongTE + " TE",
+                    gioNhan, gioTra,
+                    p.getKenhDat(), p.getTrangThai(), String.format("%,.0f đ", p.tinhTongTienPhongDuKien())
+                });
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                "Không tải được danh sách đặt phòng từ CSDL:\n" + ex.getMessage(),
+                "Lỗi kết nối DB", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void moDialogDatPhong() {
+        List<KhachHang> dsKH = new ArrayList<>();
+        try {
+            dsKH = controller.timKhachHang("");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi tải danh sách khách hàng: " + ex.getMessage(), "Lỗi DB", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        JCheckBox chkKhachMoi = new JCheckBox("Nhập khách hàng mới", dsKH.isEmpty());
+        JComboBox<KhachHang> cbKH = new JComboBox<>(dsKH.toArray(new KhachHang[0]));
+        JTextField txtHoTen = new JTextField();
+        JTextField txtNgaySinh = new JTextField("1995-01-01");
+        JComboBox<String> cbGioiTinh = new JComboBox<>(new String[]{"Nam", "Nữ", "Khác"});
+        JTextField txtSDT = new JTextField();
+        JTextField txtCCCD = new JTextField();
+        JTextField txtPassport = new JTextField();
+        JTextField txtQuocTich = new JTextField("Việt Nam");
+        JTextField txtEmail = new JTextField();
+        JTextField txtDiaChi = new JTextField();
+        JComboBox<HangKhach> cbHangKhach = new JComboBox<>(HangKhach.values());
+
+        Runnable toggleKhach = () -> {
+            boolean moi = chkKhachMoi.isSelected();
+            cbKH.setEnabled(!moi);
+            txtHoTen.setEnabled(moi);
+            txtNgaySinh.setEnabled(moi);
+            cbGioiTinh.setEnabled(moi);
+            txtSDT.setEnabled(moi);
+            txtCCCD.setEnabled(moi);
+            txtPassport.setEnabled(moi);
+            txtQuocTich.setEnabled(moi);
+            txtEmail.setEnabled(moi);
+            txtDiaChi.setEnabled(moi);
+            cbHangKhach.setEnabled(moi);
+        };
+        chkKhachMoi.addActionListener(e -> toggleKhach.run());
+        toggleKhach.run();
+
+        List<Phong> tatCaPhong = new ArrayList<>();
+        try {
+            tatCaPhong = new hms.dao.PhongDAO().timTatCa(null);
+        } catch (Exception ignored) {}
+        final List<Phong> dsPhongFinal = tatCaPhong;
+
+        JTextField txtSoPhong = new JTextField();
+        JComboBox<String> cbMaLoai = new JComboBox<>(new String[]{"STD", "SUP", "DLX", "SUT"});
+        DefaultListModel<String> modelPhongTrong = new DefaultListModel<>();
+        JList<String> listPhongTrong = new JList<>(modelPhongTrong);
+        listPhongTrong.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        listPhongTrong.setSelectionModel(new DefaultListSelectionModel() {
+            @Override
+            public void setSelectionInterval(int index0, int index1) {
+                if (index0 == index1) {
+                    if (isSelectedIndex(index0)) {
+                        removeSelectionInterval(index0, index0);
+                    } else {
+                        addSelectionInterval(index0, index0);
+                    }
+                } else {
+                    super.setSelectionInterval(index0, index1);
+                }
+            }
+        });
+        listPhongTrong.setVisibleRowCount(4);
+
+        final java.util.Set<String> phongDaChon = new java.util.LinkedHashSet<>();
+
+        Runnable locPhongTheoLoai = () -> {
+            modelPhongTrong.clear();
+            String loai = (String) cbMaLoai.getSelectedItem();
+            for (Phong ph : dsPhongFinal) {
+                if (!ph.isNgungSuDung() && ph.getTrangThai() == TrangThaiPhong.TRONG && loai.equals(ph.getMaLoai())) {
+                    modelPhongTrong.addElement(ph.getSoPhong() + " (Tầng " + ph.getTang() + ")");
+                }
+            }
+            for (int i = 0; i < modelPhongTrong.size(); i++) {
+                String so = modelPhongTrong.getElementAt(i).split(" ")[0];
+                if (phongDaChon.contains(so)) {
+                    listPhongTrong.addSelectionInterval(i, i);
+                }
+            }
+        };
+        cbMaLoai.addActionListener(e -> locPhongTheoLoai.run());
+        listPhongTrong.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                for (int i = 0; i < modelPhongTrong.size(); i++) {
+                    String so = modelPhongTrong.getElementAt(i).split(" ")[0];
+                    if (listPhongTrong.isSelectedIndex(i)) {
+                        phongDaChon.add(so);
+                    } else {
+                        phongDaChon.remove(so);
+                    }
+                }
+                txtSoPhong.setText(String.join(", ", phongDaChon));
+            }
+        });
+        locPhongTheoLoai.run();
+        JTextField txtNguoiLon = new JTextField("2");
+        JTextField txtTreEm = new JTextField("0");
+        JTextField txtNgayNhan = new JTextField(LocalDate.now().toString());
+        JTextField txtGioNhan = new JTextField("14:00");
+        JTextField txtNgayTra = new JTextField(LocalDate.now().plusDays(2).toString());
+        JComboBox<KenhDat> cbKenh = new JComboBox<>(KenhDat.values());
+        JTextField txtCoc = new JTextField("500000");
+        JComboBox<HinhThucThanhToan> cbHinhThuc = new JComboBox<>(HinhThucThanhToan.values());
+        JCheckBox chkDoan = new JCheckBox("Đặt đoàn (>= 5 phòng)");
+        JTextField txtTenDoan = new JTextField();
+        JTextField txtYeuCau = new JTextField();
+
+        JPanel p = new JPanel(new GridLayout(0, 2, 6, 4));
+        p.add(chkKhachMoi); p.add(cbKH);
+        p.add(new JLabel("<html>Họ tên khách mới <font color='red'>*</font>:</html>")); p.add(txtHoTen);
+        p.add(new JLabel("Ngày sinh (yyyy-MM-dd):")); p.add(txtNgaySinh);
+        p.add(new JLabel("Giới tính:")); p.add(cbGioiTinh);
+        p.add(new JLabel("<html>Số điện thoại (10 số) <font color='red'>*</font>:</html>")); p.add(txtSDT);
+        p.add(new JLabel("<html>CCCD (12 số) <font color='red'>*</font>:</html>")); p.add(txtCCCD);
+        p.add(new JLabel("Passport (nếu có):")); p.add(txtPassport);
+        p.add(new JLabel("Quốc tịch:")); p.add(txtQuocTich);
+        p.add(new JLabel("Email:")); p.add(txtEmail);
+        p.add(new JLabel("Địa chỉ:")); p.add(txtDiaChi);
+        p.add(new JLabel("Hạng khách:")); p.add(cbHangKhach);
+        p.add(new JLabel("<html>Số người lớn <font color='red'>*</font>:</html>")); p.add(txtNguoiLon);
+        p.add(new JLabel("Số trẻ em:")); p.add(txtTreEm);
+        p.add(new JLabel("<html>Loại phòng <font color='red'>*</font>:</html>")); p.add(cbMaLoai);
+        p.add(new JLabel("<html>Chọn phòng trống theo loại <font color='red'>*</font>:</html>")); p.add(new JScrollPane(listPhongTrong));
+        p.add(new JLabel("<html>Số phòng đã chọn (hoặc nhập) <font color='red'>*</font>:</html>")); p.add(txtSoPhong);
+        p.add(new JLabel("<html>Ngày nhận (yyyy-MM-dd) <font color='red'>*</font>:</html>")); p.add(txtNgayNhan);
+        p.add(new JLabel("Giờ nhận dự kiến (HH:mm):")); p.add(txtGioNhan);
+        p.add(new JLabel("<html>Ngày trả (yyyy-MM-dd) <font color='red'>*</font>:</html>")); p.add(txtNgayTra);
+        JLabel lblCoc = new JLabel("<html>Tiền cọc (đ) <font color='red'>*</font>:</html>");
+        JLabel lblHinhThuc = new JLabel("Hình thức thanh toán cọc:");
+        p.add(new JLabel("<html>Kênh đặt <font color='red'>*</font>:</html>")); p.add(cbKenh);
+        p.add(lblCoc); p.add(txtCoc);
+        p.add(lblHinhThuc); p.add(cbHinhThuc);
+        p.add(chkDoan); p.add(txtTenDoan);
+        p.add(new JLabel("Yêu cầu đặc biệt:")); p.add(txtYeuCau);
+
+        Runnable capNhatHienThiCoc = () -> {
+            boolean quaDT = cbKenh.getSelectedItem() == KenhDat.DIEN_THOAI;
+            lblCoc.setVisible(quaDT);
+            txtCoc.setVisible(quaDT);
+            lblHinhThuc.setVisible(quaDT);
+            cbHinhThuc.setVisible(quaDT);
+            if (!quaDT) {
+                txtCoc.setText("0");
+            } else if (txtCoc.getText().trim().isEmpty() || txtCoc.getText().trim().equals("0")) {
+                txtCoc.setText("500000");
+            }
+            p.revalidate();
+            p.repaint();
+        };
+        cbKenh.addActionListener(e -> capNhatHienThiCoc.run());
+        capNhatHienThiCoc.run();
+
+        JScrollPane scrollPane = new JScrollPane(p);
+        scrollPane.setPreferredSize(new Dimension(580, 480));
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+
+        if (JOptionPane.showConfirmDialog(this, scrollPane, "Tạo phiếu đặt phòng", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+            try {
+                LocalDate nhan = LocalDate.parse(txtNgayNhan.getText().trim());
+                LocalDate tra = LocalDate.parse(txtNgayTra.getText().trim());
+                String maLoai = (String) cbMaLoai.getSelectedItem();
+                double gia = controller.tinhGiaPhong(maLoai, nhan, tra);
+                boolean quaDT = cbKenh.getSelectedItem() == KenhDat.DIEN_THOAI;
+                double coc = quaDT ? Double.parseDouble(txtCoc.getText().trim()) : 0.0;
+                if (quaDT && coc <= 0) {
+                    JOptionPane.showMessageDialog(this,
+                        "Đặt phòng qua điện thoại bắt buộc phải thanh toán tiền cọc (> 0)!",
+                        "Thiếu tiền cọc", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                KhachHang kh;
+                if (chkKhachMoi.isSelected()) {
+                    kh = new KhachHang(null, txtHoTen.getText().trim(), txtSDT.getText().trim(), txtCCCD.getText().trim());
+                    kh.setNgaySinh(LocalDate.parse(txtNgaySinh.getText().trim()));
+                    kh.setGioiTinh((String) cbGioiTinh.getSelectedItem());
+                    kh.setPassport(txtPassport.getText().trim());
+                    kh.setQuocTich(txtQuocTich.getText().trim());
+                    kh.setEmail(txtEmail.getText().trim());
+                    kh.setDiaChi(txtDiaChi.getText().trim());
+                    kh.setHangKhach((HangKhach) cbHangKhach.getSelectedItem());
+                } else {
+                    kh = (KhachHang) cbKH.getSelectedItem();
+                }
+
+                List<ChiTietDatPhong> chiTiets = new ArrayList<>();
+                for (String sp : txtSoPhong.getText().split(",")) {
+                    String phongTrim = sp.trim();
+                    if (!phongTrim.isEmpty()) {
+                        int nl = Integer.parseInt(txtNguoiLon.getText().trim());
+                        int te = Integer.parseInt(txtTreEm.getText().trim());
+                        chiTiets.add(new ChiTietDatPhong(null, phongTrim, gia, nl, te));
+                    }
+                }
+
+                String yeuCau = txtYeuCau.getText().trim();
+                String gioNhanStr = txtGioNhan.getText().trim();
+                if (!gioNhanStr.isEmpty() && !gioNhanStr.equals("14:00")) {
+                    yeuCau = (yeuCau.isEmpty() ? "" : yeuCau + " | ") + "Giờ nhận dự kiến: " + gioNhanStr;
+                }
+                if (quaDT) {
+                    int xacNhanCoc = JOptionPane.showConfirmDialog(
+                        this,
+                        String.format("Xác nhận khách đã thanh toán tiền cọc %,.0f đ (%s)?\n(Chỉ khi thanh toán cọc phòng mới chuyển sang ĐÃ ĐẶT)",
+                            coc, cbHinhThuc.getSelectedItem()),
+                        "Xác nhận thanh toán tiền cọc",
+                        JOptionPane.YES_NO_OPTION
+                    );
+                    if (xacNhanCoc != JOptionPane.YES_OPTION) {
+                        JOptionPane.showMessageDialog(this, "Chưa thanh toán tiền cọc — hủy tạo phiếu đặt phòng.");
+                        return;
+                    }
+                }
+                PhieuDatPhong phieu = controller.datPhong(
+                    kh, chiTiets, nhan, tra,
+                    (KenhDat) cbKenh.getSelectedItem(), coc, (HinhThucThanhToan) cbHinhThuc.getSelectedItem(),
+                    yeuCau, chkDoan.isSelected(), txtTenDoan.getText().trim()
+                );
+                if (quaDT) {
+                    String htmlCoc = "<html><body style='font-family:sans-serif;padding:16px;'>" +
+                        "<h2>HÓA ĐƠN THANH TOÁN TIỀN CỌC ĐẶT PHÒNG</h2>" +
+                        "<p><b>Mã phiếu:</b> " + phieu.getMaPhieu() + "</p>" +
+                        "<p><b>Khách hàng:</b> " + kh.getHoTen() + " (" + kh.getSoDienThoai() + ")</p>" +
+                        "<p><b>Phòng đã đặt:</b> " + txtSoPhong.getText().trim() + "</p>" +
+                        "<p><b>Ngày nhận:</b> " + nhan + " &rarr; <b>Ngày trả:</b> " + tra + "</p>" +
+                        "<p><b>Hình thức thanh toán:</b> " + cbHinhThuc.getSelectedItem() + "</p>" +
+                        "<h3>SỐ TIỀN CỌC ĐÃ THU: " + String.format("%,.0f đ", coc) + "</h3>" +
+                        "<p><i>Trạng thái phòng đã chuyển sang: ĐÃ ĐẶT</i></p>" +
+                        "</body></html>";
+                    new PrintPreviewDialog(SwingUtilities.getWindowAncestor(this), "Hóa đơn thanh toán tiền cọc", htmlCoc).setVisible(true);
+                }
+                JOptionPane.showMessageDialog(this, "Đặt phòng thành công! Mã phiếu: " + phieu.getMaPhieu() + " (Phòng đã chuyển sang ĐÃ ĐẶT)");
+                taiDanhSach();
+            } catch (NghiepVuException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi nghiệp vụ", JOptionPane.ERROR_MESSAGE);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Dữ liệu nhập không hợp lệ: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    private void xuLyHuyPhieu() {
+        int row = tblPhieu.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn một phiếu để hủy.");
+            return;
+        }
+        String lyDo = JOptionPane.showInputDialog(this, "Nhập lý do hủy (tối thiểu 5 ký tự):");
+        if (lyDo == null) return;
+        try {
+            controller.huyPhieu(dsPhieu.get(row), lyDo);
+            JOptionPane.showMessageDialog(this, "Đã hủy phiếu thành công.");
+            taiDanhSach();
+        } catch (NghiepVuException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void xuLyInPhieu() {
+        int row = tblPhieu.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Chọn một phiếu để xem trước & in.");
+            return;
+        }
+        PhieuDatPhong p = dsPhieu.get(row);
+        String tenKH = String.valueOf(modelPhieu.getValueAt(row, 2));
+        String gioNhan = p.getNgayNhan() != null ? p.getNgayNhan().atTime(ThamSoHeThong.getInstance().getGioNhanChuan()).format(FMT_GIO) : "";
+        String gioTra = p.getNgayTra() != null ? p.getNgayTra().atTime(ThamSoHeThong.getInstance().getGioTraChuan()).format(FMT_GIO) : "";
+        String html = "<html><body style='font-family:sans-serif;padding:16px;'>" +
+            "<h2>PHIẾU XÁC NHẬN ĐẶT PHÒNG</h2>" +
+            "<p><b>Mã phiếu:</b> " + p.getMaPhieu() + "</p>" +
+            "<p><b>Khách hàng:</b> " + p.getMaKH() + " - " + tenKH + "</p>" +
+            "<p><b>Ngày nhận:</b> " + gioNhan + " &rarr; <b>Ngày trả:</b> " + gioTra + "</p>" +
+            "<p><b>Kênh đặt:</b> " + p.getKenhDat() + " | <b>Trạng thái:</b> " + p.getTrangThai() + "</p>" +
+            "<p><b>Tổng tiền phòng dự kiến:</b> " + String.format("%,.0f đ", p.tinhTongTienPhongDuKien()) + "</p>" +
+            "</body></html>";
+        new PrintPreviewDialog(SwingUtilities.getWindowAncestor(this), "In phiếu đặt phòng", html).setVisible(true);
+    }
+}

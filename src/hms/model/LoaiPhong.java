@@ -1,0 +1,41 @@
+package hms.model;
+
+public class LoaiPhong {
+    private String ma;
+    private String ten;
+    private int sucChua;
+    private double giaDem;
+    private double giaGio;
+    private String tienNghi;
+    private boolean ngungSuDung;
+
+    public LoaiPhong() {}
+
+    public LoaiPhong(String ma, String ten, int sucChua, double giaDem, double giaGio, String tienNghi, boolean ngungSuDung) {
+        this.ma = ma;
+        this.ten = ten;
+        this.sucChua = sucChua;
+        this.giaDem = giaDem;
+        this.giaGio = giaGio;
+        this.tienNghi = tienNghi;
+        this.ngungSuDung = ngungSuDung;
+    }
+
+    public String getMa() { return ma; }
+    public void setMa(String ma) { this.ma = ma; }
+    public String getTen() { return ten; }
+    public void setTen(String ten) { this.ten = ten; }
+    public int getSucChua() { return sucChua; }
+    public void setSucChua(int sucChua) { this.sucChua = sucChua; }
+    public double getGiaDem() { return giaDem; }
+    public void setGiaDem(double giaDem) { this.giaDem = giaDem; }
+    public double getGiaGio() { return giaGio; }
+    public void setGiaGio(double giaGio) { this.giaGio = giaGio; }
+    public String getTienNghi() { return tienNghi; }
+    public void setTienNghi(String tienNghi) { this.tienNghi = tienNghi; }
+    public boolean isNgungSuDung() { return ngungSuDung; }
+    public void setNgungSuDung(boolean ngungSuDung) { this.ngungSuDung = ngungSuDung; }
+
+    @Override
+    public String toString() { return ma + " - " + ten + " (" + String.format("%,.0f", giaDem) + "đ/đêm)"; }
+}
