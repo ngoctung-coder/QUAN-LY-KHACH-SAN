@@ -47,60 +47,39 @@ public final class ThemeHMS {
         UIManager.put("TabbedPane.selected", new Color(219, 234, 254));
     }
 
-    public static void stylePrimaryButton(JButton btn) {
-        btn.setBackground(NAVY_DARK);
-        btn.setForeground(Color.WHITE);
+    private static void applyFlatButton(JButton btn, Color bg, Color fg, Border border) {
+        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+        btn.setBackground(bg);
+        btn.setForeground(fg);
         btn.setFont(FONT_BOLD);
         btn.setFocusPainted(false);
+        btn.setContentAreaFilled(true);
         btn.setOpaque(true);
-        btn.setBorderPainted(false);
+        btn.setBorderPainted(border != null);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        btn.setBorder(border != null ? border : BorderFactory.createEmptyBorder(8, 16, 8, 16));
+    }
+
+    public static void stylePrimaryButton(JButton btn) {
+        applyFlatButton(btn, NAVY_DARK, Color.WHITE, null);
     }
 
     public static void styleGoldButton(JButton btn) {
-        btn.setBackground(new Color(37, 99, 235));
-        btn.setForeground(Color.WHITE);
-        btn.setFont(FONT_BOLD);
-        btn.setFocusPainted(false);
-        btn.setOpaque(true);
-        btn.setBorderPainted(false);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        applyFlatButton(btn, new Color(37, 99, 235), Color.WHITE, null);
     }
 
     public static void styleSecondaryButton(JButton btn) {
-        btn.setBackground(BG_WHITE);
-        btn.setForeground(NAVY_DARK);
-        btn.setFont(FONT_BOLD);
-        btn.setFocusPainted(false);
-        btn.setOpaque(true);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        Border line = BorderFactory.createLineBorder(BORDER_GRAY, 1);
+        Border line = BorderFactory.createLineBorder(new Color(148, 163, 184), 1);
         Border pad  = BorderFactory.createEmptyBorder(7, 14, 7, 14);
-        btn.setBorder(BorderFactory.createCompoundBorder(line, pad));
+        applyFlatButton(btn, new Color(241, 245, 249), NAVY_DARK, BorderFactory.createCompoundBorder(line, pad));
     }
 
     public static void styleSuccessButton(JButton btn) {
-        btn.setBackground(new Color(22, 163, 74));
-        btn.setForeground(Color.WHITE);
-        btn.setFont(FONT_BOLD);
-        btn.setFocusPainted(false);
-        btn.setOpaque(true);
-        btn.setBorderPainted(false);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        applyFlatButton(btn, new Color(22, 163, 74), Color.WHITE, null);
     }
 
     public static void styleDangerButton(JButton btn) {
-        btn.setBackground(new Color(220, 38, 38));
-        btn.setForeground(Color.WHITE);
-        btn.setFont(FONT_BOLD);
-        btn.setFocusPainted(false);
-        btn.setOpaque(true);
-        btn.setBorderPainted(false);
-        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        applyFlatButton(btn, new Color(220, 38, 38), Color.WHITE, null);
     }
 
     public static void styleCard(JPanel panel) {
@@ -129,6 +108,19 @@ public final class ThemeHMS {
             header.setFont(FONT_BOLD);
             header.setPreferredSize(new Dimension(header.getPreferredSize().width, 34));
             header.setReorderingAllowed(false);
+            header.setDefaultRenderer(new DefaultTableCellRenderer() {
+                @Override
+                public Component getTableCellRendererComponent(JTable t, Object val, boolean isSel,
+                                                               boolean hasFocus, int row, int col) {
+                    JLabel lbl = (JLabel) super.getTableCellRendererComponent(t, val, isSel, hasFocus, row, col);
+                    lbl.setOpaque(true);
+                    lbl.setBackground(NAVY_DARK);
+                    lbl.setForeground(Color.WHITE);
+                    lbl.setFont(FONT_BOLD);
+                    lbl.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+                    return lbl;
+                }
+            });
         }
 
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {

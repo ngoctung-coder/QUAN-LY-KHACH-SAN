@@ -51,27 +51,120 @@ public class MainFrame extends JFrame {
         header.add(rightHeader, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
-        JTabbedPane tabs = new JTabbedPane();
-        tabs.setFont(ThemeHMS.FONT_BOLD);
-        tabs.setBackground(ThemeHMS.BG_LIGHT);
+        CardLayout cardLayout = new CardLayout();
+        JPanel contentPanel = new JPanel(cardLayout);
+        contentPanel.setBackground(ThemeHMS.BG_LIGHT);
+
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setBackground(ThemeHMS.NAVY_DARK);
+        sidebar.setBorder(BorderFactory.createEmptyBorder(8, 6, 8, 6));
+        sidebar.setPreferredSize(new Dimension(215, 0));
+
+        JButton btnToggle = new JButton("☰  Thu gọn menu");
+        btnToggle.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+        btnToggle.setBackground(ThemeHMS.NAVY_MID);
+        btnToggle.setForeground(Color.WHITE);
+        btnToggle.setFont(ThemeHMS.FONT_BOLD);
+        btnToggle.setFocusPainted(false);
+        btnToggle.setOpaque(true);
+        btnToggle.setBorderPainted(false);
+        btnToggle.setHorizontalAlignment(SwingConstants.LEFT);
+        btnToggle.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnToggle.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        btnToggle.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        sidebar.add(btnToggle);
+        sidebar.add(Box.createVerticalStrut(10));
+
+        java.util.List<JButton> menuButtons = new java.util.ArrayList<>();
+        java.util.List<String> fullLabels = new java.util.ArrayList<>();
+        java.util.List<String> shortLabels = new java.util.ArrayList<>();
+
+        java.util.function.BiConsumer<String[], JComponent> addMenuItem = (meta, comp) -> {
+            String key = meta[0];
+            String fullLabel = meta[1];
+            String shortLabel = meta[2];
+            contentPanel.add(comp, key);
+
+            JButton btn = new JButton(fullLabel);
+            btn.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+            btn.setBackground(ThemeHMS.NAVY_DARK);
+            btn.setForeground(new Color(226, 232, 240));
+            btn.setFont(ThemeHMS.FONT_BOLD);
+            btn.setFocusPainted(false);
+            btn.setOpaque(true);
+            btn.setBorderPainted(false);
+            btn.setHorizontalAlignment(SwingConstants.LEFT);
+            btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            btn.setBorder(BorderFactory.createEmptyBorder(11, 12, 11, 12));
+            btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+            btn.setToolTipText(fullLabel);
+
+            btn.addActionListener(e -> {
+                cardLayout.show(contentPanel, key);
+                for (JButton b : menuButtons) {
+                    b.setBackground(ThemeHMS.NAVY_DARK);
+                    b.setForeground(new Color(226, 232, 240));
+                }
+                btn.setBackground(new Color(37, 99, 235));
+                btn.setForeground(Color.WHITE);
+            });
+
+            menuButtons.add(btn);
+            fullLabels.add(fullLabel);
+            shortLabels.add(shortLabel);
+            sidebar.add(btn);
+            sidebar.add(Box.createVerticalStrut(4));
+        };
+
         if (tk == null || tk.coQuyen(ChucNang.QUAN_LY_PHONG)) {
-            tabs.addTab("Sơ đồ phòng", new PhongPanel(tk != null ? tk.getVaiTro() : VaiTro.LE_TAN));
+            addMenuItem.accept(new String[]{"PHONG", "Sơ đồ phòng", "P"}, new PhongPanel(tk != null ? tk.getVaiTro() : VaiTro.LE_TAN));
         }
         if (tk == null || tk.coQuyen(ChucNang.DAT_PHONG)) {
-            tabs.addTab("Đặt phòng", new DatPhongPanel());
+            addMenuItem.accept(new String[]{"DAT_PHONG", "Đặt phòng", "ĐP"}, new DatPhongPanel());
         }
         if (tk == null || tk.coQuyen(ChucNang.CHECK_IN_OUT)) {
-            tabs.addTab("Lưu trú & Check-out", new LuuTruPanel());
+            addMenuItem.accept(new String[]{"LUU_TRU", "Lưu trú & Check-out", "LT"}, new LuuTruPanel());
         }
         if (tk == null || tk.coQuyen(ChucNang.QUAN_LY_KHO)) {
-            tabs.addTab("Kho hàng", new KhoHangPanel());
+            addMenuItem.accept(new String[]{"KHO", "Kho hàng", "KH"}, new KhoHangPanel());
         }
         if (tk == null || tk.coQuyen(ChucNang.XEM_BAO_CAO)) {
-            tabs.addTab("Báo cáo doanh thu", new BaoCaoPanel());
+            addMenuItem.accept(new String[]{"BAO_CAO", "Báo cáo doanh thu", "BC"}, new BaoCaoPanel());
         }
         if (tk == null || tk.coQuyen(ChucNang.QUAN_LY_TAI_KHOAN) || tk.coQuyen(ChucNang.QUAN_LY_NHAN_SU)) {
-            tabs.addTab("Quản trị & Nhân sự", new QuanTriPanel());
+            addMenuItem.accept(new String[]{"QUAN_TRI", "Quản trị & Nhân sự", "QT"}, new QuanTriPanel());
         }
-        add(tabs, BorderLayout.CENTER);
+
+        if (!menuButtons.isEmpty()) {
+            menuButtons.get(0).doClick();
+        }
+
+        final boolean[] collapsed = {false};
+        btnToggle.addActionListener(e -> {
+            collapsed[0] = !collapsed[0];
+            if (collapsed[0]) {
+                sidebar.setPreferredSize(new Dimension(58, 0));
+                btnToggle.setText("☰");
+                btnToggle.setHorizontalAlignment(SwingConstants.CENTER);
+                for (int i = 0; i < menuButtons.size(); i++) {
+                    menuButtons.get(i).setText(shortLabels.get(i));
+                    menuButtons.get(i).setHorizontalAlignment(SwingConstants.CENTER);
+                }
+            } else {
+                sidebar.setPreferredSize(new Dimension(215, 0));
+                btnToggle.setText("☰  Thu gọn menu");
+                btnToggle.setHorizontalAlignment(SwingConstants.LEFT);
+                for (int i = 0; i < menuButtons.size(); i++) {
+                    menuButtons.get(i).setText(fullLabels.get(i));
+                    menuButtons.get(i).setHorizontalAlignment(SwingConstants.LEFT);
+                }
+            }
+            sidebar.revalidate();
+            sidebar.repaint();
+        });
+
+        add(sidebar, BorderLayout.WEST);
+        add(contentPanel, BorderLayout.CENTER);
     }
 }
