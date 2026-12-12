@@ -21,7 +21,7 @@ public class LuuTruPanel extends JPanel {
     private final DatPhongController datPhongController = new DatPhongController();
 
     private final DefaultTableModel modelChoCheckIn = new DefaultTableModel(
-        new String[]{"Mã phiếu", "Mã KH", "Số phòng", "Ngày nhận", "Ngày trả", "Trạng thái"}, 0
+        new String[]{"Mã phiếu", "Mã KH", "Tên khách hàng", "Số phòng", "Ngày nhận (14:00)", "Ngày trả (12:00)", "Trạng thái"}, 0
     ) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
@@ -103,13 +103,18 @@ public class LuuTruPanel extends JPanel {
         modelLuuTru.setRowCount(0);
         dsChoCheckIn.clear();
         try {
+            java.util.Map<String, String> tenKHMap = new java.util.HashMap<>();
+            for (KhachHang kh : datPhongController.timKhachHang("")) {
+                tenKHMap.put(kh.getMaKH(), kh.getHoTen());
+            }
             List<PhieuDatPhong> tatCaPhieu = datPhongController.layDanhSachPhieu();
             for (PhieuDatPhong p : tatCaPhieu) {
                 if (p.getTrangThai() == TrangThaiDatPhong.DA_XAC_NHAN) {
                     dsChoCheckIn.add(p);
+                    String tenKH = tenKHMap.getOrDefault(p.getMaKH(), "");
                     modelChoCheckIn.addRow(new Object[]{
-                        p.getMaPhieu(), p.getMaKH(), ghepSoPhong(p),
-                        p.getNgayNhan(), p.getNgayTra(), p.getTrangThai()
+                        p.getMaPhieu(), p.getMaKH(), tenKH, ghepSoPhong(p),
+                        p.getNgayNhan() + " 14:00", p.getNgayTra() + " 12:00", p.getTrangThai()
                     });
                 }
             }
@@ -247,7 +252,7 @@ public class LuuTruPanel extends JPanel {
 
         JTextField txtDV = new JTextField("0");
         JTextField txtDenBu = new JTextField("0");
-        JTextField txtPhuPhi = new JTextField(String.valueOf((long) phuThuMuon));
+        JTextField txtPhuPhi = new JTextField("0");
         JTextField txtKM = new JTextField("0");
         JLabel lblTongTamTinh = new JLabel();
         JTextField txtThanhToan = new JTextField();
@@ -256,13 +261,13 @@ public class LuuTruPanel extends JPanel {
         Runnable capNhatTong = () -> {
             try {
                 HoaDon tam = new HoaDon();
-                tam.setTienPhong(tienPhong);
+                tam.setTienPhong(0);
                 tam.setTienDichVu(Double.parseDouble(txtDV.getText().trim()));
                 tam.setTienDenBu(Double.parseDouble(txtDenBu.getText().trim()));
-                tam.setPhuPhi(Double.parseDouble(txtPhuPhi.getText().trim()));
-                tam.setTienDaCoc(cocDaNhan);
+                tam.setPhuPhi(Double.parseDouble(txtPhuPhi.getText().trim()) + phuThuMuon);
+                tam.setTienDaCoc(0);
                 tam.tinhTong(tyLeHang, Double.parseDouble(txtKM.getText().trim()));
-                lblTongTamTinh.setText(String.format("%,.0f đ (đã trừ cọc %,.0f đ, gồm VAT 10%%)", tam.getTongThanhToan(), cocDaNhan));
+                lblTongTamTinh.setText(String.format("%,.0f đ (đã gồm VAT 10%%; tiền phòng đã thu lúc Check-in)", tam.getTongThanhToan()));
                 txtThanhToan.setText(String.valueOf(tam.getTongThanhToan().longValue()));
             } catch (NumberFormatException ignored) {
                 lblTongTamTinh.setText("Số không hợp lệ");
@@ -275,14 +280,15 @@ public class LuuTruPanel extends JPanel {
         btnTinhLai.addActionListener(e -> capNhatTong.run());
 
         JPanel p = new JPanel(new GridLayout(0, 2, 6, 6));
-        p.add(new JLabel("Tiền phòng dự kiến:")); p.add(new JLabel(String.format("%,.0f đ", tienPhong)));
+        p.add(new JLabel("Tiền phòng (đã thanh toán lúc Check-in):")); p.add(new JLabel(String.format("%,.0f đ", tienPhong)));
         String tenHang = (khFinal != null && khFinal.getHangKhach() != null) ? khFinal.getHangKhach().name() : "THUONG";
         p.add(new JLabel("Hạng khách (" + tenHang + "):")); p.add(new JLabel(String.format("Giảm %.0f%%", tyLeHang * 100)));
         p.add(new JLabel("Tiền dịch vụ (đ):")); p.add(txtDV);
         p.add(new JLabel("Tiền đền bù thiết bị (đ):")); p.add(txtDenBu);
-        p.add(new JLabel("Phụ phí (gồm trả muộn) (đ):")); p.add(txtPhuPhi);
+        p.add(new JLabel("Phụ thu trả muộn (tự động):")); p.add(new JLabel(String.format("%,.0f đ", phuThuMuon)));
+        p.add(new JLabel("Phụ phí phát sinh khác (đ):")); p.add(txtPhuPhi);
         p.add(new JLabel("Khuyến mãi (tỷ lệ 0.0 - 0.3):")); p.add(txtKM);
-        p.add(new JLabel("Tiền đã cọc (đ):")); p.add(new JLabel(String.format("%,.0f đ", cocDaNhan)));
+        p.add(new JLabel("Tiền đã cọc (đã trừ lúc Check-in):")); p.add(new JLabel(String.format("%,.0f đ", cocDaNhan)));
         p.add(btnTinhLai); p.add(lblTongTamTinh);
         p.add(new JLabel("Số tiền khách thanh toán (đ):")); p.add(txtThanhToan);
         p.add(new JLabel("Hình thức thanh toán:")); p.add(cbHT);

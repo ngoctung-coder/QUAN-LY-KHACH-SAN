@@ -18,7 +18,27 @@ public class QuanLyLuuTruService {
         if (phieu == null || phieu.getTrangThai() != TrangThaiDatPhong.DA_XAC_NHAN) {
             throw new NghiepVuException("Chỉ check-in phiếu ở trạng thái DA_XAC_NHAN (BR-08).");
         }
+        if (phieu.getNgayNhan() != null && java.time.LocalDate.now().isBefore(phieu.getNgayNhan())) {
+            throw new NghiepVuException("Chưa đến ngày nhận phòng (" + phieu.getNgayNhan() + "), không thể Check-in trước ngày thuê!");
+        }
+        if (phieu.getNgayTra() != null && !java.time.LocalDate.now().isBefore(phieu.getNgayTra())) {
+            throw new NghiepVuException("Phiếu đặt phòng đã quá ngày trả (" + phieu.getNgayTra() + "), không thể Check-in!");
+        }
         try {
+            for (ChiTietDatPhong ct : phieu.getChiTietList()) {
+                Phong pHienTai = phongDAO.timTheoSo(ct.getSoPhong());
+                if (pHienTai == null) {
+                    throw new NghiepVuException("Không tìm thấy phòng " + ct.getSoPhong() + ".");
+                }
+                if (pHienTai.isNgungSuDung()
+                        || pHienTai.getTrangThai() == TrangThaiPhong.DANG_SU_DUNG
+                        || pHienTai.getTrangThai() == TrangThaiPhong.DANG_DON_DEP
+                        || pHienTai.getTrangThai() == TrangThaiPhong.BAO_TRI) {
+                    throw new NghiepVuException("Phòng " + ct.getSoPhong() + " đang ở trạng thái "
+                            + (pHienTai.isNgungSuDung() ? "ngừng sử dụng" : pHienTai.getTrangThai().getTen())
+                            + ", chưa sẵn sàng để Check-in!");
+                }
+            }
             LuuTru lt = new LuuTru();
             lt.setMaLuuTru("LT" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
             lt.setMaPhieu(phieu.getMaPhieu());
@@ -35,7 +55,9 @@ public class QuanLyLuuTruService {
             VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
             if (vt == null) vt = VaiTro.LE_TAN;
             for (ChiTietDatPhong ct : phieu.getChiTietList()) {
-                phongDAO.capNhatTrangThai(ct.getSoPhong(), TrangThaiPhong.DA_DAT, TrangThaiPhong.DANG_SU_DUNG, vt, "Check-in " + lt.getMaLuuTru());
+                Phong pHienTai = phongDAO.timTheoSo(ct.getSoPhong());
+                TrangThaiPhong ttCu = (pHienTai != null) ? pHienTai.getTrangThai() : TrangThaiPhong.DA_DAT;
+                phongDAO.capNhatTrangThai(ct.getSoPhong(), ttCu, TrangThaiPhong.DANG_SU_DUNG, vt, "Check-in " + lt.getMaLuuTru());
                 PhongEventBus.getInstance().phatSuKien(ct.getSoPhong());
             }
             return lt;
@@ -126,6 +148,10 @@ public class QuanLyLuuTruService {
             double tyLeHang = (kh != null && kh.getHangKhach() != null) ? kh.getHangKhach().getTyLeGiam() : 0.0;
             hd.tinhTong(tyLeHang, tyLeGiamKM);
 
+            if (hd.getTongThanhToan().compareTo(java.math.BigDecimal.ZERO) == 0) {
+                hd.setTrangThai(TrangThaiHoaDon.DA_THANH_TOAN);
+            }
+
             hoaDonDAO.luuHoaDon(hd);
 
             if (soTienThanhToan > 0) {
@@ -162,18 +188,47 @@ public class QuanLyLuuTruService {
      * UC-15 & BR-13: Đổi phòng khi đang lưu trú.
      */
     public void doiPhong(LuuTru lt, String phongCu, String phongMoi, String lyDo) throws NghiepVuException {
+        if (lt == null || lt.getTrangThai() != TrangThaiLuuTru.DANG_O) {
+            throw new NghiepVuException("Hồ sơ lưu trú không ở trạng thái DANG_O.");
+        }
         if (lyDo == null || lyDo.trim().isEmpty()) {
             throw new NghiepVuException("Vui lòng nhập lý do đổi phòng (UC-15).");
         }
         Phong pMoi = phongDAO.timTheoSo(phongMoi);
-        if (pMoi == null || pMoi.getTrangThai() != TrangThaiPhong.TRONG) {
-            throw new NghiepVuException("Phòng mới " + phongMoi + " không ở trạng thái TRONG.");
+        if (pMoi == null || pMoi.isNgungSuDung() || pMoi.getTrangThai() != TrangThaiPhong.TRONG) {
+            throw new NghiepVuException("Phòng mới " + phongMoi + " không khả dụng hoặc không ở trạng thái TRONG.");
         }
         VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
         if (vt == null) vt = VaiTro.LE_TAN;
         NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
         String maNV = nv != null ? nv.getMaNV() : "NV03";
         try {
+            PhieuDatPhong phieu = null;
+            for (PhieuDatPhong item : phieuDAO.layTatCa()) {
+                if (item.getMaPhieu().equals(lt.getMaPhieu())) {
+                    phieu = item;
+                    break;
+                }
+            }
+            if (phieu == null) {
+                throw new NghiepVuException("Không tìm thấy phiếu đặt phòng gốc " + lt.getMaPhieu() + ".");
+            }
+            boolean thuocPhieu = false;
+            for (ChiTietDatPhong ct : phieu.getChiTietList()) {
+                if (ct.getSoPhong().equals(phongCu)) {
+                    thuocPhieu = true;
+                    break;
+                }
+            }
+            if (!thuocPhieu) {
+                throw new NghiepVuException("Phòng cũ " + phongCu + " không thuộc phiếu đặt phòng " + phieu.getMaPhieu() + ".");
+            }
+            if (phieu.getNgayTra() != null && java.time.LocalDate.now().isBefore(phieu.getNgayTra())) {
+                List<String> phongBan = phieuDAO.timPhongBiChongLich(java.time.LocalDate.now(), phieu.getNgayTra());
+                if (phongBan.contains(phongMoi)) {
+                    throw new NghiepVuException("Phòng mới " + phongMoi + " đã có lịch đặt trong khoảng lưu trú còn lại (BR-03).");
+                }
+            }
             luuTruDAO.capNhatDoiPhong(lt.getMaLuuTru(), lt.getMaPhieu(), phongCu, phongMoi, lyDo, maNV);
         } catch (SQLException e) {
             throw new NghiepVuException("Lỗi lưu đổi phòng vào CSDL: " + e.getMessage());
@@ -198,7 +253,29 @@ public class QuanLyLuuTruService {
                     throw new NghiepVuException("Phòng " + ct.getSoPhong() + " đã có khách đặt trong khoảng gia hạn (BR-03).");
                 }
             }
-            lt.setThoiGianTraDuKien(ngayTraMoi.atTime(ThamSoHeThong.getInstance().getGioTraChuan()));
+            LocalDateTime thoiGianTraMoi = ngayTraMoi.atTime(ThamSoHeThong.getInstance().getGioTraChuan());
+            try (java.sql.Connection c = DBConnection.getConnection()) {
+                c.setAutoCommit(false);
+                try {
+                    try (java.sql.PreparedStatement psLT = c.prepareStatement(
+                            "UPDATE luu_tru SET thoi_gian_tra_du_kien = ? WHERE ma_luu_tru = ?")) {
+                        psLT.setTimestamp(1, java.sql.Timestamp.valueOf(thoiGianTraMoi));
+                        psLT.setString(2, lt.getMaLuuTru());
+                        psLT.executeUpdate();
+                    }
+                    try (java.sql.PreparedStatement psP = c.prepareStatement(
+                            "UPDATE phieu_dat_phong SET ngay_tra = ? WHERE ma_phieu = ?")) {
+                        psP.setDate(1, java.sql.Date.valueOf(ngayTraMoi));
+                        psP.setString(2, phieu.getMaPhieu());
+                        psP.executeUpdate();
+                    }
+                    c.commit();
+                } catch (SQLException ex) {
+                    c.rollback();
+                    throw ex;
+                }
+            }
+            lt.setThoiGianTraDuKien(thoiGianTraMoi);
             phieu.setNgayTra(ngayTraMoi);
         } catch (SQLException e) {
             throw new NghiepVuException("Lỗi gia hạn: " + e.getMessage());

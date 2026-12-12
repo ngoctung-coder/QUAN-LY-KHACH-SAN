@@ -40,6 +40,32 @@ public class PhieuDatPhongDAO {
         return ds;
     }
 
+    /**
+     * Lấy lịch đặt / lưu trú hiệu lực của từng phòng tại một ngày cụ thể (ngay_nhan <= ngay < ngay_tra).
+     * Value có dạng: "TRANG_THAI_PHIEU|ngay_nhan -> ngay_tra".
+     */
+    public java.util.Map<String, String> layLichDatTheoNgay(LocalDate ngay) throws SQLException {
+        java.util.Map<String, String> map = new java.util.HashMap<>();
+        String sql = "SELECT ct.so_phong, p.trang_thai, p.ngay_nhan, p.ngay_tra "
+                + "FROM chi_tiet_dat_phong ct "
+                + "JOIN phieu_dat_phong p ON ct.ma_phieu = p.ma_phieu "
+                + "WHERE p.trang_thai IN ('DA_XAC_NHAN', 'DANG_XU_LY', 'DA_NHAN_PHONG') "
+                + "AND p.ngay_nhan <= ? AND p.ngay_tra > ?";
+        try (Connection c = DBConnection.getConnection(); PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(ngay));
+            ps.setDate(2, Date.valueOf(ngay));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String soPhong = rs.getString("so_phong");
+                    String tt = rs.getString("trang_thai");
+                    String khoang = rs.getDate("ngay_nhan") + " -> " + rs.getDate("ngay_tra");
+                    map.put(soPhong, tt + "|" + khoang);
+                }
+            }
+        }
+        return map;
+    }
+
     public void luuPhieuMoi(PhieuDatPhong p, DatCoc coc) throws SQLException {
         String sqlPhieu = "INSERT INTO phieu_dat_phong (ma_phieu, ma_kh, ma_nv_lap, ngay_lap, ngay_nhan, ngay_tra, kenh_dat, trang_thai, han_giu_phong, yeu_cau_dac_biet, la_phieu_doan, ten_doan, so_thanh_vien, gop_hoa_don) " +
                           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";

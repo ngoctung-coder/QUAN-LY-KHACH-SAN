@@ -131,6 +131,49 @@ public class KhoHangDAO {
         }
     }
 
+    public void nhapKhoKemChiPhi(String maHang, String tenHang, int soLuong, double donGia) throws SQLException {
+        if (soLuong <= 0) {
+            throw new SQLException("Số lượng nhập kho phải lớn hơn 0.");
+        }
+        if (donGia < 0) {
+            throw new SQLException("Đơn giá nhập kho không được âm.");
+        }
+        damBaoBang();
+        double thanhTien = soLuong * donGia;
+        String sqlUpdate = "UPDATE kho_hang SET ton_kho = ton_kho + ? WHERE ma_hang = ?";
+        String sqlInsert = "INSERT INTO chi_phi_nhap_kho(ma_hang, ten_hang, so_luong, don_gia, thanh_tien) VALUES (?, ?, ?, ?, ?)";
+        try (Connection c = DBConnection.layKetNoi()) {
+            boolean oldAutoCommit = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try (PreparedStatement psUpdate = c.prepareStatement(sqlUpdate);
+                 PreparedStatement psInsert = c.prepareStatement(sqlInsert)) {
+                psUpdate.setInt(1, soLuong);
+                psUpdate.setString(2, maHang);
+                if (psUpdate.executeUpdate() == 0) {
+                    throw new SQLException("Không tìm thấy mã hàng để nhập kho: " + maHang);
+                }
+                psInsert.setString(1, maHang);
+                psInsert.setString(2, tenHang);
+                psInsert.setInt(3, soLuong);
+                psInsert.setDouble(4, donGia);
+                psInsert.setDouble(5, thanhTien);
+                psInsert.executeUpdate();
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    c.rollback();
+                } catch (SQLException ignored) {
+                }
+                throw ex;
+            } finally {
+                try {
+                    c.setAutoCommit(oldAutoCommit);
+                } catch (SQLException ignored) {
+                }
+            }
+        }
+    }
+
     public double tongChiPhiNhapKho() throws SQLException {
         damBaoBang();
         String sql = "SELECT COALESCE(SUM(thanh_tien), 0) FROM chi_phi_nhap_kho";

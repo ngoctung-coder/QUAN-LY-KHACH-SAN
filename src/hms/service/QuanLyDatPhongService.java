@@ -146,7 +146,7 @@ public class QuanLyDatPhongService {
             }
 
             phieuDAO.luuPhieuMoi(phieu, coc);
-            if (phieu.getTrangThai() == TrangThaiDatPhong.DA_XAC_NHAN) {
+            if (phieu.getTrangThai() == TrangThaiDatPhong.DA_XAC_NHAN && !ngayNhan.isAfter(LocalDate.now())) {
                 VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
                 if (vt == null) vt = VaiTro.LE_TAN;
                 for (ChiTietDatPhong ct : phieu.getChiTietList()) {
@@ -180,11 +180,13 @@ public class QuanLyDatPhongService {
         }
         try {
             phieuDAO.capNhatTrangThai(phieu.getMaPhieu(), TrangThaiDatPhong.DA_HUY);
-            VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
-            if (vt == null) vt = VaiTro.LE_TAN;
-            for (ChiTietDatPhong ct : phieu.getChiTietList()) {
-                phongDAO.capNhatTrangThai(ct.getSoPhong(), TrangThaiPhong.DA_DAT, TrangThaiPhong.TRONG, vt, "Hủy phiếu " + phieu.getMaPhieu());
-                PhongEventBus.getInstance().phatSuKien(ct.getSoPhong());
+            if (phieu.getNgayNhan() != null && !phieu.getNgayNhan().isAfter(LocalDate.now())) {
+                VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
+                if (vt == null) vt = VaiTro.LE_TAN;
+                for (ChiTietDatPhong ct : phieu.getChiTietList()) {
+                    phongDAO.capNhatTrangThai(ct.getSoPhong(), TrangThaiPhong.DA_DAT, TrangThaiPhong.TRONG, vt, "Hủy phiếu " + phieu.getMaPhieu());
+                    PhongEventBus.getInstance().phatSuKien(ct.getSoPhong());
+                }
             }
         } catch (SQLException e) {
             throw new NghiepVuException("Lỗi hủy phiếu: " + e.getMessage());
@@ -207,9 +209,11 @@ public class QuanLyDatPhongService {
                 } else if (p.getTrangThai() == TrangThaiDatPhong.DA_XAC_NHAN
                         && now.isAfter(p.getNgayNhan().atTime(ThamSoHeThong.getInstance().getGioGiuPhong()))) {
                     phieuDAO.capNhatTrangThai(p.getMaPhieu(), TrangThaiDatPhong.KHONG_DEN);
-                    for (ChiTietDatPhong ct : p.getChiTietList()) {
-                        phongDAO.capNhatTrangThai(ct.getSoPhong(), TrangThaiPhong.DA_DAT, TrangThaiPhong.TRONG, vt, "Khách không đến " + p.getMaPhieu());
-                        PhongEventBus.getInstance().phatSuKien(ct.getSoPhong());
+                    if (p.getNgayNhan() != null && !p.getNgayNhan().isAfter(LocalDate.now())) {
+                        for (ChiTietDatPhong ct : p.getChiTietList()) {
+                            phongDAO.capNhatTrangThai(ct.getSoPhong(), TrangThaiPhong.DA_DAT, TrangThaiPhong.TRONG, vt, "Khách không đến " + p.getMaPhieu());
+                            PhongEventBus.getInstance().phatSuKien(ct.getSoPhong());
+                        }
                     }
                     count++;
                 }

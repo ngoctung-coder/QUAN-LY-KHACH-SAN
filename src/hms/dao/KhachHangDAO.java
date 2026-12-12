@@ -91,10 +91,11 @@ public class KhachHangDAO {
             }
         }
         HangKhach hangMoi = HangKhach.xacDinhHangTheoChiTieu(tongChiTieu);
-        String sqlUpdate = "UPDATE khach_hang SET hang_khach = ? WHERE ma_kh = ?";
+        String sqlUpdate = "UPDATE khach_hang SET tong_chi_tieu = ?, hang_khach = ? WHERE ma_kh = ?";
         try (Connection c = DBConnection.layKetNoi(); PreparedStatement ps = c.prepareStatement(sqlUpdate)) {
-            ps.setString(1, hangMoi.name());
-            ps.setString(2, maKH);
+            ps.setDouble(1, tongChiTieu);
+            ps.setString(2, hangMoi.name());
+            ps.setString(3, maKH);
             ps.executeUpdate();
         }
         return hangMoi;

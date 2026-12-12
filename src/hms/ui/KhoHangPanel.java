@@ -123,8 +123,7 @@ public class KhoHangPanel extends JPanel {
                     JOptionPane.showMessageDialog(this, "Đơn giá nhập không được âm.", "Lỗi", JOptionPane.ERROR_MESSAGE);
                     return;
                 }
-                khoDAO.capNhatTonKho(ma, sl);
-                khoDAO.ghiChiPhiNhapKho(ma, ten, sl, donGia);
+                khoDAO.nhapKhoKemChiPhi(ma, ten, sl, donGia);
                 taiDuLieuTuCSDL();
                 double thanhTien = sl * donGia;
                 JOptionPane.showMessageDialog(this,

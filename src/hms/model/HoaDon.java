@@ -29,6 +29,10 @@ public class HoaDon {
         return value != null ? value : BigDecimal.ZERO;
     }
 
+    private static BigDecimal nonNegative(BigDecimal value) {
+        return (value != null && value.compareTo(BigDecimal.ZERO) >= 0) ? value : BigDecimal.ZERO;
+    }
+
     /**
      * BR-12: Hóa đơn = (phòng + dịch vụ + đền bù + phụ phí - giảm giá tối đa 30%) * (1 + VAT 10%) - cọc.
      */
@@ -81,17 +85,17 @@ public class HoaDon {
     public LocalDateTime getNgayLap() { return ngayLap; }
     public void setNgayLap(LocalDateTime ngayLap) { this.ngayLap = ngayLap; }
     public BigDecimal getTienPhong() { return tienPhong; }
-    public void setTienPhong(BigDecimal tienPhong) { this.tienPhong = nonNull(tienPhong); }
-    public void setTienPhong(double tienPhong) { this.tienPhong = BigDecimal.valueOf(tienPhong); }
+    public void setTienPhong(BigDecimal tienPhong) { this.tienPhong = nonNegative(tienPhong); }
+    public void setTienPhong(double tienPhong) { this.tienPhong = nonNegative(BigDecimal.valueOf(tienPhong)); }
     public BigDecimal getTienDichVu() { return tienDichVu; }
-    public void setTienDichVu(BigDecimal tienDichVu) { this.tienDichVu = nonNull(tienDichVu); }
-    public void setTienDichVu(double tienDichVu) { this.tienDichVu = BigDecimal.valueOf(tienDichVu); }
+    public void setTienDichVu(BigDecimal tienDichVu) { this.tienDichVu = nonNegative(tienDichVu); }
+    public void setTienDichVu(double tienDichVu) { this.tienDichVu = nonNegative(BigDecimal.valueOf(tienDichVu)); }
     public BigDecimal getTienDenBu() { return tienDenBu; }
-    public void setTienDenBu(BigDecimal tienDenBu) { this.tienDenBu = nonNull(tienDenBu); }
-    public void setTienDenBu(double tienDenBu) { this.tienDenBu = BigDecimal.valueOf(tienDenBu); }
+    public void setTienDenBu(BigDecimal tienDenBu) { this.tienDenBu = nonNegative(tienDenBu); }
+    public void setTienDenBu(double tienDenBu) { this.tienDenBu = nonNegative(BigDecimal.valueOf(tienDenBu)); }
     public BigDecimal getPhuPhi() { return phuPhi; }
-    public void setPhuPhi(BigDecimal phuPhi) { this.phuPhi = nonNull(phuPhi); }
-    public void setPhuPhi(double phuPhi) { this.phuPhi = BigDecimal.valueOf(phuPhi); }
+    public void setPhuPhi(BigDecimal phuPhi) { this.phuPhi = nonNegative(phuPhi); }
+    public void setPhuPhi(double phuPhi) { this.phuPhi = nonNegative(BigDecimal.valueOf(phuPhi)); }
     public BigDecimal getGiamGiaHangKhach() { return giamGiaHangKhach; }
     public void setGiamGiaHangKhach(BigDecimal giamGiaHangKhach) { this.giamGiaHangKhach = nonNull(giamGiaHangKhach); }
     public BigDecimal getGiamGiaKhuyenMai() { return giamGiaKhuyenMai; }
@@ -99,13 +103,13 @@ public class HoaDon {
     public BigDecimal getVat() { return vat; }
     public void setVat(BigDecimal vat) { this.vat = nonNull(vat); }
     public BigDecimal getTienDaCoc() { return tienDaCoc; }
-    public void setTienDaCoc(BigDecimal tienDaCoc) { this.tienDaCoc = nonNull(tienDaCoc); }
-    public void setTienDaCoc(double tienDaCoc) { this.tienDaCoc = BigDecimal.valueOf(tienDaCoc); }
+    public void setTienDaCoc(BigDecimal tienDaCoc) { this.tienDaCoc = nonNegative(tienDaCoc); }
+    public void setTienDaCoc(double tienDaCoc) { this.tienDaCoc = nonNegative(BigDecimal.valueOf(tienDaCoc)); }
     public BigDecimal getTongThanhToan() { return tongThanhToan; }
     public void setTongThanhToan(BigDecimal tongThanhToan) { this.tongThanhToan = nonNull(tongThanhToan); }
     public BigDecimal getDaThanhToan() { return daThanhToan; }
-    public void setDaThanhToan(BigDecimal daThanhToan) { this.daThanhToan = nonNull(daThanhToan); }
-    public void setDaThanhToan(double daThanhToan) { this.daThanhToan = BigDecimal.valueOf(daThanhToan); }
+    public void setDaThanhToan(BigDecimal daThanhToan) { this.daThanhToan = nonNegative(daThanhToan); }
+    public void setDaThanhToan(double daThanhToan) { this.daThanhToan = nonNegative(BigDecimal.valueOf(daThanhToan)); }
     public TrangThaiHoaDon getTrangThai() { return trangThai; }
     public void setTrangThai(TrangThaiHoaDon trangThai) { this.trangThai = trangThai; }
 }

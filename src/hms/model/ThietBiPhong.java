@@ -16,13 +16,17 @@ public class ThietBiPhong {
 
     public ThietBiPhong() {}
 
+    private static BigDecimal nonNegative(BigDecimal value) {
+        return (value != null && value.compareTo(BigDecimal.ZERO) >= 0) ? value : BigDecimal.ZERO;
+    }
+
     public ThietBiPhong(String maThietBi, String soPhong, String tenThietBi,
                         BigDecimal giaMuaMoi, LocalDate ngayMua, int tuoiThoNam,
                         TinhTrangThietBi tinhTrang) {
         this.maThietBi = maThietBi;
         this.soPhong = soPhong;
         this.tenThietBi = tenThietBi;
-        this.giaMuaMoi = giaMuaMoi != null ? giaMuaMoi : BigDecimal.ZERO;
+        this.giaMuaMoi = nonNegative(giaMuaMoi);
         this.ngayMua = ngayMua != null ? ngayMua : LocalDate.now();
         this.tuoiThoNam = Math.max(1, tuoiThoNam);
         this.tinhTrang = tinhTrang != null ? tinhTrang : TinhTrangThietBi.BINH_THUONG;
@@ -65,7 +69,7 @@ public class ThietBiPhong {
     public void setTenThietBi(String tenThietBi) { this.tenThietBi = tenThietBi; }
     public BigDecimal getGiaMuaMoi() { return giaMuaMoi; }
     public void setGiaMuaMoi(BigDecimal giaMuaMoi) {
-        this.giaMuaMoi = giaMuaMoi != null ? giaMuaMoi : BigDecimal.ZERO;
+        this.giaMuaMoi = nonNegative(giaMuaMoi);
     }
     public LocalDate getNgayMua() { return ngayMua; }
     public void setNgayMua(LocalDate ngayMua) {
