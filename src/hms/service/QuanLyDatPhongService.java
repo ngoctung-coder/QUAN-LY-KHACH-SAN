@@ -100,6 +100,12 @@ public class QuanLyDatPhongService {
                 if (ngayNhan.equals(LocalDate.now()) && phong.getTrangThai() != TrangThaiPhong.TRONG) {
                     throw new NghiepVuException("Phòng " + ct.getSoPhong() + " đang ở trạng thái " + phong.getTrangThai().getTen() + ", phải chuyển về Trống mới có thể đặt nhận hôm nay!");
                 }
+                if (ct.getSoNguoiLon() < 1) {
+                    throw new NghiepVuException("Mỗi phòng phải có ít nhất 1 người lớn (BR-05).");
+                }
+                if (ct.getSoTreEm() < 0) {
+                    throw new NghiepVuException("Số trẻ em không được âm.");
+                }
                 LoaiPhong lp = bangGiaDAO.timLoaiPhong(phong.getMaLoai());
                 if (lp != null && (ct.getSoNguoiLon() + ct.getSoTreEm()) > lp.getSucChua()) {
                     throw new NghiepVuException("Phòng " + ct.getSoPhong() + " (" + lp.getTen() + ") chỉ có sức chứa tối đa " + lp.getSucChua() + " người (BR-05)!");

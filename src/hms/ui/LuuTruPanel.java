@@ -2,6 +2,7 @@ package hms.ui;
 
 import hms.controller.DatPhongController;
 import hms.controller.LuuTruController;
+import hms.dao.KhoHangDAO;
 import hms.dao.PhieuDatPhongDAO;
 import hms.model.*;
 import hms.service.NghiepVuException;
@@ -76,15 +77,19 @@ public class LuuTruPanel extends JPanel {
         JButton btnCheckOut = new JButton("Check-out & Hóa đơn (UC-17/37)");
         JButton btnDoiPhong = new JButton("Đổi phòng (UC-15)");
         JButton btnGiaHan = new JButton("Gia hạn (UC-16)");
+        JButton btnGoiThem = new JButton("Khách gọi thêm đồ");
         ThemeHMS.styleGoldButton(btnCheckOut);
         ThemeHMS.stylePrimaryButton(btnDoiPhong);
         ThemeHMS.styleSecondaryButton(btnGiaHan);
+        ThemeHMS.styleSuccessButton(btnGoiThem);
         btnCheckOut.addActionListener(e -> xuLyCheckOut());
         btnDoiPhong.addActionListener(e -> xuLyDoiPhong());
         btnGiaHan.addActionListener(e -> xuLyGiaHan());
+        btnGoiThem.addActionListener(e -> xuLyKhachGoiThem());
         topO.add(btnCheckOut);
         topO.add(btnDoiPhong);
         topO.add(btnGiaHan);
+        topO.add(btnGoiThem);
         panelO.add(topO, BorderLayout.NORTH);
 
         ThemeHMS.styleTable(tblLuuTru);
@@ -228,6 +233,8 @@ public class LuuTruPanel extends JPanel {
         PhieuDatPhong phieu;
         KhachHang kh;
         double cocDaNhan;
+        double tienGoiThem;
+        java.math.BigDecimal denBuMacDinh = java.math.BigDecimal.ZERO;
         try {
             phieu = null;
             for (PhieuDatPhong item : datPhongController.layDanhSachPhieu()) {
@@ -239,19 +246,28 @@ public class LuuTruPanel extends JPanel {
             if (phieu == null) throw new NghiepVuException("Không tìm thấy phiếu đặt phòng gốc.");
             kh = new hms.dao.KhachHangDAO().timTheoMa(phieu.getMaKH());
             cocDaNhan = new PhieuDatPhongDAO().tongTienDaCoc(phieu.getMaPhieu());
+            tienGoiThem = new KhoHangDAO().tongTienGoiThem(lt.getMaLuuTru());
+            hms.service.ThietBiService tbService = new hms.service.ThietBiService();
+            java.time.LocalDate homNay = java.time.LocalDate.now();
+            if (phieu.getChiTietList() != null) {
+                for (ChiTietDatPhong ct : phieu.getChiTietList()) {
+                    denBuMacDinh = denBuMacDinh.add(tbService.tinhTongDenBuTuDB(ct.getSoPhong(), homNay));
+                }
+            }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, "Lỗi tải thông tin hóa đơn: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
             return;
         }
         final KhachHang khFinal = kh;
+        final PhieuDatPhong phieuFinal = phieu;
         double tyLeHang = (khFinal != null && khFinal.getHangKhach() != null) ? khFinal.getHangKhach().getTyLeGiam() : 0.0;
 
         double tienPhong = phieu.tinhTongTienPhongDuKien();
         double giaMotDem = phieu.tinhSoDem() > 0 ? tienPhong / phieu.tinhSoDem() : tienPhong;
         double phuThuMuon = QuanLyLuuTruService.tinhPhuThuTraMuon(lt.getThoiGianTraDuKien(), LocalDateTime.now(), giaMotDem);
 
-        JTextField txtDV = new JTextField("0");
-        JTextField txtDenBu = new JTextField("0");
+        JTextField txtDV = new JTextField(String.valueOf((long) tienGoiThem));
+        JTextField txtDenBu = new JTextField(String.valueOf(denBuMacDinh.longValue()));
         JTextField txtPhuPhi = new JTextField("0");
         JTextField txtKM = new JTextField("0");
         JLabel lblTongTamTinh = new JLabel();
@@ -279,12 +295,20 @@ public class LuuTruPanel extends JPanel {
         ThemeHMS.styleSecondaryButton(btnTinhLai);
         btnTinhLai.addActionListener(e -> capNhatTong.run());
 
+        JButton btnKiemTraThietBi = new JButton("Kiểm tra thiết bị (BR-19)");
+        ThemeHMS.styleGoldButton(btnKiemTraThietBi);
+        btnKiemTraThietBi.addActionListener(e -> moDialogKiemTraThietBi(phieuFinal, txtDenBu, capNhatTong));
+
+        JPanel pnlDenBu = new JPanel(new BorderLayout(4, 0));
+        pnlDenBu.add(txtDenBu, BorderLayout.CENTER);
+        pnlDenBu.add(btnKiemTraThietBi, BorderLayout.EAST);
+
         JPanel p = new JPanel(new GridLayout(0, 2, 6, 6));
         p.add(new JLabel("Tiền phòng (đã thanh toán lúc Check-in):")); p.add(new JLabel(String.format("%,.0f đ", tienPhong)));
         String tenHang = (khFinal != null && khFinal.getHangKhach() != null) ? khFinal.getHangKhach().name() : "THUONG";
         p.add(new JLabel("Hạng khách (" + tenHang + "):")); p.add(new JLabel(String.format("Giảm %.0f%%", tyLeHang * 100)));
         p.add(new JLabel("Tiền dịch vụ (đ):")); p.add(txtDV);
-        p.add(new JLabel("Tiền đền bù thiết bị (đ):")); p.add(txtDenBu);
+        p.add(new JLabel("Tiền đền bù thiết bị (đ):")); p.add(pnlDenBu);
         p.add(new JLabel("Phụ thu trả muộn (tự động):")); p.add(new JLabel(String.format("%,.0f đ", phuThuMuon)));
         p.add(new JLabel("Phụ phí phát sinh khác (đ):")); p.add(txtPhuPhi);
         p.add(new JLabel("Khuyến mãi (tỷ lệ 0.0 - 0.3):")); p.add(txtKM);
@@ -344,6 +368,91 @@ public class LuuTruPanel extends JPanel {
         }
     }
 
+    private void xuLyKhachGoiThem() {
+        int row = tblLuuTru.getSelectedRow();
+        if (row < 0 || row >= dsLuuTru.size()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn một khách đang lưu trú.");
+            return;
+        }
+        LuuTru lt = dsLuuTru.get(row);
+        Object valPhong = modelLuuTru.getValueAt(row, 2);
+        String soPhong = valPhong != null ? valPhong.toString().trim() : "";
+
+        KhoHangDAO khoHangDAO = new KhoHangDAO();
+        List<VatTuKho> dsHang;
+        try {
+            dsHang = khoHangDAO.layTatCa();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi tải danh sách hàng từ kho: " + ex.getMessage(), "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (dsHang == null || dsHang.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Kho hàng hiện đang trống.");
+            return;
+        }
+
+        JComboBox<VatTuKho> cbHang = new JComboBox<>(dsHang.toArray(new VatTuKho[0]));
+        cbHang.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof VatTuKho) {
+                    VatTuKho v = (VatTuKho) value;
+                    setText(v.getMaHang() + " - " + v.getTenHang() + " (Tồn: " + v.getTonKho() + " " + v.getDonVi() + ")");
+                }
+                return this;
+            }
+        });
+        JTextField txtSoLuong = new JTextField("1");
+        JTextField txtDonGia = new JTextField("20000");
+
+        JPanel p = new JPanel(new GridLayout(0, 2, 6, 6));
+        p.add(new JLabel("Mã lưu trú / Phòng:"));
+        p.add(new JLabel(lt.getMaLuuTru() + (soPhong.isEmpty() ? "" : " (Phòng " + soPhong + ")")));
+        p.add(new JLabel("Chọn mặt hàng:"));
+        p.add(cbHang);
+        p.add(new JLabel("Số lượng:"));
+        p.add(txtSoLuong);
+        p.add(new JLabel("Đơn giá bán (đ):"));
+        p.add(txtDonGia);
+
+        if (JOptionPane.showConfirmDialog(this, p, "Khách gọi thêm đồ", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        VatTuKho vt = (VatTuKho) cbHang.getSelectedItem();
+        if (vt == null) return;
+
+        try {
+            int sl = Integer.parseInt(txtSoLuong.getText().trim());
+            double donGia = Double.parseDouble(txtDonGia.getText().trim());
+            if (sl <= 0) {
+                JOptionPane.showMessageDialog(this, "Số lượng phải lớn hơn 0.", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (donGia < 0) {
+                JOptionPane.showMessageDialog(this, "Đơn giá bán không được âm.", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (sl > vt.getTonKho()) {
+                JOptionPane.showMessageDialog(this,
+                        "Số lượng xuất (" + sl + ") vượt quá tồn kho hiện tại (" + vt.getTonKho() + ").",
+                        "Không đủ tồn kho", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            khoHangDAO.xuatVatTuSuDung(lt.getMaLuuTru(), soPhong, vt.getMaHang(), vt.getTenHang(), sl, donGia, "GOI_THEM");
+            JOptionPane.showMessageDialog(this,
+                    String.format("Đã ghi nhận %d %s \"%s\" (%,.0f đ) cho lưu trú %s.",
+                            sl, vt.getDonVi(), vt.getTenHang(), sl * donGia, lt.getMaLuuTru()),
+                    "Ghi nhận gọi thêm đồ", JOptionPane.INFORMATION_MESSAGE);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập số lượng (số nguyên) và đơn giá hợp lệ.", "Lỗi", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi cập nhật kho / lưu chi phí gọi thêm: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void xuLyGiaHan() {
         int row = tblLuuTru.getSelectedRow();
         if (row < 0) {
@@ -364,6 +473,112 @@ public class LuuTruPanel extends JPanel {
             taiDanhSach();
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi gia hạn", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void moDialogKiemTraThietBi(PhieuDatPhong phieu, JTextField txtDenBu, Runnable capNhatTong) {
+        try {
+            hms.dao.ThietBiPhongDAO tbDAO = new hms.dao.ThietBiPhongDAO();
+            List<ThietBiPhong> ds = new ArrayList<>();
+            if (phieu.getChiTietList() != null) {
+                for (ChiTietDatPhong ct : phieu.getChiTietList()) {
+                    ds.addAll(tbDAO.layTheoPhong(ct.getSoPhong()));
+                }
+            }
+            if (ds.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Phòng chưa có danh sách thiết bị.");
+                return;
+            }
+            DefaultTableModel modelTB = new DefaultTableModel(
+                new String[]{"Mã TB", "Phòng", "Nhóm", "Tên thiết bị", "Tuổi thọ", "SL phòng", "Giá trị còn lại (1 cái, sàn 10%)", "Tình trạng", "SL hỏng/mất"}, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return column == 7 || column == 8;
+                }
+            };
+            java.time.LocalDate homNay = java.time.LocalDate.now();
+            for (ThietBiPhong tb : ds) {
+                modelTB.addRow(new Object[]{
+                    tb.getMaThietBi(), tb.getSoPhong(), tb.getNhomThietBi().getTen(), tb.getTenThietBi(),
+                    tb.getTuoiThoNam() + " năm",
+                    tb.getSoLuong(),
+                    String.format("%,.0f đ", tb.tinhGiaTriConLai(homNay)),
+                    tb.getTinhTrang(),
+                    tb.getTinhTrang() == TinhTrangThietBi.BINH_THUONG ? 0 : Math.max(1, tb.getSoLuongHuHong())
+                });
+            }
+            JTable tblTB = new JTable(modelTB);
+            ThemeHMS.styleTable(tblTB);
+            tblTB.getColumnModel().getColumn(7).setCellEditor(new DefaultCellEditor(new JComboBox<>(TinhTrangThietBi.values())));
+
+            JTextField txtMienGiam = new JTextField("0");
+            JPanel pnlMienGiam = new JPanel(new GridLayout(1, 2, 6, 4));
+            pnlMienGiam.add(new JLabel("Miễn/giảm bởi Quản lý (% từ 0 đến 100):"));
+            pnlMienGiam.add(txtMienGiam);
+
+            JPanel container = new JPanel(new BorderLayout(6, 6));
+            JScrollPane spTB = new JScrollPane(tblTB);
+            spTB.setPreferredSize(new Dimension(680, 220));
+            container.add(spTB, BorderLayout.CENTER);
+            container.add(pnlMienGiam, BorderLayout.SOUTH);
+
+            if (JOptionPane.showConfirmDialog(this, container,
+                    "Kiểm tra thiết bị phòng & Miễn/giảm Quản lý (BR-19)", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                if (tblTB.isEditing()) tblTB.getCellEditor().stopCellEditing();
+                double phanTramGiam = Double.parseDouble(txtMienGiam.getText().trim());
+                if (phanTramGiam < 0 || phanTramGiam > 100) {
+                    JOptionPane.showMessageDialog(this, "Tỷ lệ miễn/giảm phải từ 0% đến 100%.", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+
+                VaiTro nguoiDuyet = PhienDangNhap.getInstance().getVaiTroHienTai();
+                if (phanTramGiam > 0 && nguoiDuyet != VaiTro.QUAN_LY && nguoiDuyet != VaiTro.ADMIN) {
+                    JTextField txtUserQL = new JTextField();
+                    JPasswordField txtPassQL = new JPasswordField();
+                    JPanel pnlAuth = new JPanel(new GridLayout(0, 2, 6, 6));
+                    pnlAuth.add(new JLabel("Tài khoản Quản lý/Admin:")); pnlAuth.add(txtUserQL);
+                    pnlAuth.add(new JLabel("Mật khẩu:")); pnlAuth.add(txtPassQL);
+                    if (JOptionPane.showConfirmDialog(this, pnlAuth,
+                            "Xác thực Quản lý duyệt miễn/giảm đền bù", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+                        return;
+                    }
+                    nguoiDuyet = new hms.service.AuthService().xacThucQuanLy(
+                            txtUserQL.getText(), new String(txtPassQL.getPassword()));
+                }
+
+                for (int i = 0; i < ds.size(); i++) {
+                    ThietBiPhong tb = ds.get(i);
+                    TinhTrangThietBi tt = (TinhTrangThietBi) modelTB.getValueAt(i, 7);
+                    int slHong = 0;
+                    if (tt != TinhTrangThietBi.BINH_THUONG) {
+                        slHong = Integer.parseInt(String.valueOf(modelTB.getValueAt(i, 8)).trim());
+                        if (slHong <= 0 || slHong > tb.getSoLuong()) {
+                            JOptionPane.showMessageDialog(this,
+                                    "Số lượng hỏng/mất của " + tb.getTenThietBi() + " phải từ 1 đến " + tb.getSoLuong() + ".",
+                                    "Lỗi số lượng", JOptionPane.ERROR_MESSAGE);
+                            return;
+                        }
+                    }
+                    tb.setTinhTrang(tt);
+                    tb.setSoLuongHuHong(slHong);
+                    tbDAO.capNhatTinhTrang(tb.getMaThietBi(), tt, slHong);
+                }
+
+                hms.service.ThietBiService tbService = new hms.service.ThietBiService();
+                java.math.BigDecimal tongGoc = tbService.tinhTongDenBuTheoPhong(ds, homNay);
+                java.math.BigDecimal tongThucThu = tbService.apDungMienGiamQuanLy(tongGoc, phanTramGiam / 100.0, nguoiDuyet);
+                txtDenBu.setText(String.valueOf(tongThucThu.longValue()));
+                capNhatTong.run();
+                if (phanTramGiam > 0) {
+                    JOptionPane.showMessageDialog(this,
+                            String.format("Tiền đền bù gốc: %,.0f đ\nQuản lý đã duyệt giảm %.0f%% -> Còn phải đền bù: %,.0f đ",
+                                    tongGoc, phanTramGiam, tongThucThu),
+                            "Đã duyệt miễn/giảm đền bù", JOptionPane.INFORMATION_MESSAGE);
+                }
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi kiểm tra thiết bị: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

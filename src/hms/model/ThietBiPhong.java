@@ -8,10 +8,13 @@ import java.time.temporal.ChronoUnit;
 public class ThietBiPhong {
     private String maThietBi;
     private String soPhong;
+    private NhomThietBi nhomThietBi = NhomThietBi.KHAC;
     private String tenThietBi;
     private BigDecimal giaMuaMoi = BigDecimal.ZERO;
     private LocalDate ngayMua = LocalDate.now();
     private int tuoiThoNam = 5;
+    private int soLuong = 1;
+    private int soLuongHuHong = 0;
     private TinhTrangThietBi tinhTrang = TinhTrangThietBi.BINH_THUONG;
 
     public ThietBiPhong() {}
@@ -23,40 +26,55 @@ public class ThietBiPhong {
     public ThietBiPhong(String maThietBi, String soPhong, String tenThietBi,
                         BigDecimal giaMuaMoi, LocalDate ngayMua, int tuoiThoNam,
                         TinhTrangThietBi tinhTrang) {
+        this(maThietBi, soPhong, tenThietBi, giaMuaMoi, ngayMua, tuoiThoNam, 1, tinhTrang);
+    }
+
+    public ThietBiPhong(String maThietBi, String soPhong, String tenThietBi,
+                        BigDecimal giaMuaMoi, LocalDate ngayMua, int tuoiThoNam,
+                        int soLuong, TinhTrangThietBi tinhTrang) {
+        this(maThietBi, soPhong, NhomThietBi.KHAC, tenThietBi, giaMuaMoi, ngayMua, tuoiThoNam, soLuong, tinhTrang);
+    }
+
+    public ThietBiPhong(String maThietBi, String soPhong, NhomThietBi nhomThietBi, String tenThietBi,
+                        BigDecimal giaMuaMoi, LocalDate ngayMua, int tuoiThoNam,
+                        int soLuong, TinhTrangThietBi tinhTrang) {
         this.maThietBi = maThietBi;
         this.soPhong = soPhong;
+        this.nhomThietBi = nhomThietBi != null ? nhomThietBi : NhomThietBi.KHAC;
         this.tenThietBi = tenThietBi;
         this.giaMuaMoi = nonNegative(giaMuaMoi);
         this.ngayMua = ngayMua != null ? ngayMua : LocalDate.now();
         this.tuoiThoNam = Math.max(1, tuoiThoNam);
+        this.soLuong = Math.max(1, soLuong);
         this.tinhTrang = tinhTrang != null ? tinhTrang : TinhTrangThietBi.BINH_THUONG;
+        this.soLuongHuHong = (this.tinhTrang == TinhTrangThietBi.HONG || this.tinhTrang == TinhTrangThietBi.MAT) ? 1 : 0;
     }
 
     /**
-     * Tính giá trị còn lại theo khấu hao đường thẳng dựa trên tuổi thọ thiết bị.
+     * BR-19: Tính giá trị còn lại theo khấu hao tuyến tính theo ngày sử dụng,
+     * áp dụng mức sàn tối thiểu 10% giá mua mới (khi giaMuaMoi > 0).
      */
     public BigDecimal tinhGiaTriConLai(LocalDate ngayTinh) {
         if (giaMuaMoi == null || giaMuaMoi.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
         }
         LocalDate moc = ngayTinh != null ? ngayTinh : LocalDate.now();
-        // Số năm sử dụng thực tế = số ngày từ ngày mua đến ngày tính / 365
         long soNgaySuDung = Math.max(0L, ChronoUnit.DAYS.between(ngayMua, moc));
         double soNamSuDung = soNgaySuDung / 365.0;
-        // Tỷ lệ hao mòn tối đa là 1.0 (100% giá trị)
         double tyLeHaoMon = Math.min(1.0, soNamSuDung / Math.max(1, tuoiThoNam));
-        // Giá trị còn lại = giá mua mới * (1 - tỷ lệ hao mòn)
         BigDecimal tyLeConLai = BigDecimal.valueOf(1.0 - tyLeHaoMon);
-        BigDecimal giaTri = giaMuaMoi.multiply(tyLeConLai).setScale(0, RoundingMode.HALF_UP);
-        return giaTri.compareTo(BigDecimal.ZERO) > 0 ? giaTri : BigDecimal.ZERO;
+        BigDecimal giaTriKhauHao = giaMuaMoi.multiply(tyLeConLai).setScale(0, RoundingMode.HALF_UP);
+        BigDecimal giaSanToiThieu = giaMuaMoi.multiply(new BigDecimal("0.10")).setScale(0, RoundingMode.HALF_UP);
+        return giaTriKhauHao.max(giaSanToiThieu);
     }
 
     /**
-     * Tiền đền bù = giá trị còn lại nếu thiết bị Hỏng hoặc Mất; ngược lại = 0.
+     * BR-19: Tiền đền bù = giá trị còn lại * số lượng hỏng/mất nếu thiết bị Hỏng hoặc Mất; ngược lại = 0.
      */
     public BigDecimal tinhTienDenBu(LocalDate ngayTinh) {
         if (tinhTrang == TinhTrangThietBi.HONG || tinhTrang == TinhTrangThietBi.MAT) {
-            return tinhGiaTriConLai(ngayTinh);
+            int sl = soLuongHuHong > 0 ? Math.min(soLuongHuHong, Math.max(1, soLuong)) : 1;
+            return tinhGiaTriConLai(ngayTinh).multiply(BigDecimal.valueOf(sl));
         }
         return BigDecimal.ZERO;
     }
@@ -65,6 +83,10 @@ public class ThietBiPhong {
     public void setMaThietBi(String maThietBi) { this.maThietBi = maThietBi; }
     public String getSoPhong() { return soPhong; }
     public void setSoPhong(String soPhong) { this.soPhong = soPhong; }
+    public NhomThietBi getNhomThietBi() { return nhomThietBi != null ? nhomThietBi : NhomThietBi.KHAC; }
+    public void setNhomThietBi(NhomThietBi nhomThietBi) {
+        this.nhomThietBi = nhomThietBi != null ? nhomThietBi : NhomThietBi.KHAC;
+    }
     public String getTenThietBi() { return tenThietBi; }
     public void setTenThietBi(String tenThietBi) { this.tenThietBi = tenThietBi; }
     public BigDecimal getGiaMuaMoi() { return giaMuaMoi; }
@@ -77,8 +99,19 @@ public class ThietBiPhong {
     }
     public int getTuoiThoNam() { return tuoiThoNam; }
     public void setTuoiThoNam(int tuoiThoNam) { this.tuoiThoNam = Math.max(1, tuoiThoNam); }
+    public int getSoLuong() { return soLuong; }
+    public void setSoLuong(int soLuong) { this.soLuong = Math.max(1, soLuong); }
+    public int getSoLuongHuHong() { return soLuongHuHong; }
+    public void setSoLuongHuHong(int soLuongHuHong) {
+        this.soLuongHuHong = Math.max(0, Math.min(soLuongHuHong, Math.max(1, this.soLuong)));
+    }
     public TinhTrangThietBi getTinhTrang() { return tinhTrang; }
     public void setTinhTrang(TinhTrangThietBi tinhTrang) {
         this.tinhTrang = tinhTrang != null ? tinhTrang : TinhTrangThietBi.BINH_THUONG;
+        if (this.tinhTrang == TinhTrangThietBi.BINH_THUONG) {
+            this.soLuongHuHong = 0;
+        } else if (this.soLuongHuHong <= 0) {
+            this.soLuongHuHong = 1;
+        }
     }
 }

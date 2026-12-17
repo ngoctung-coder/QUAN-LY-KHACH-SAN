@@ -45,4 +45,29 @@ public class AuthService {
     public void dangXuat() {
         PhienDangNhap.getInstance().dangXuat();
     }
+
+    /**
+     * BR-19: Xác thực tài khoản Quản lý/Admin duyệt miễn hoặc giảm tiền đền bù
+     * mà không làm mất phiên đăng nhập của nhân viên đang đứng quầy.
+     */
+    public VaiTro xacThucQuanLy(String tenDangNhap, String matKhauTho) throws NghiepVuException {
+        if (tenDangNhap == null || tenDangNhap.trim().isEmpty() || matKhauTho == null || matKhauTho.isEmpty()) {
+            throw new NghiepVuException("Vui lòng nhập tên đăng nhập và mật khẩu Quản lý.");
+        }
+        try {
+            TaiKhoan tk = taiKhoanDAO.timTheoTenDangNhap(tenDangNhap.trim());
+            if (tk == null || tk.isBiKhoa()) {
+                throw new NghiepVuException("Tài khoản Quản lý không tồn tại hoặc đang bị khóa.");
+            }
+            if (tk.getVaiTro() != VaiTro.QUAN_LY && tk.getVaiTro() != VaiTro.ADMIN) {
+                throw new NghiepVuException("Tài khoản này không có quyền Quản lý/Admin để duyệt miễn/giảm.");
+            }
+            if (!tk.dangNhap(matKhauTho)) {
+                throw new NghiepVuException("Mật khẩu Quản lý không chính xác.");
+            }
+            return tk.getVaiTro();
+        } catch (SQLException e) {
+            throw new NghiepVuException("Lỗi xác thực Quản lý: " + e.getMessage());
+        }
+    }
 }

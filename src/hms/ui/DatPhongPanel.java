@@ -163,6 +163,10 @@ public class DatPhongPanel extends JPanel {
             tatCaPhong = new hms.dao.PhongDAO().timTatCa(null);
         } catch (Exception ignored) {}
         final List<Phong> dsPhongFinal = tatCaPhong;
+        final Map<String, String> loaiTheoSoPhong = new HashMap<>();
+        for (Phong ph : dsPhongFinal) {
+            loaiTheoSoPhong.put(ph.getSoPhong(), ph.getMaLoai());
+        }
 
         JTextField txtSoPhong = new JTextField();
         JComboBox<String> cbMaLoai = new JComboBox<>(new String[]{"STD", "SUP", "DLX", "SUT"});
@@ -191,42 +195,79 @@ public class DatPhongPanel extends JPanel {
         JTextField txtNgayNhan = new JTextField(LocalDate.now().toString());
         JTextField txtGioNhan = new JTextField("14:00");
         JTextField txtNgayTra = new JTextField(LocalDate.now().plusDays(2).toString());
+        JComboBox<KenhDat> cbKenh = new JComboBox<>(KenhDat.values());
+        JTextField txtCoc = new JTextField("0");
+        JComboBox<HinhThucThanhToan> cbHinhThuc = new JComboBox<>(HinhThucThanhToan.values());
+        final boolean[] dangDongBoPhong = {false};
+
+        Runnable capNhatTienCoc = () -> {
+            if (cbKenh.getSelectedItem() != KenhDat.DIEN_THOAI) {
+                return;
+            }
+            try {
+                LocalDate nhan = LocalDate.parse(txtNgayNhan.getText().trim());
+                LocalDate tra = LocalDate.parse(txtNgayTra.getText().trim());
+                if (!tra.isAfter(nhan)) {
+                    txtCoc.setText("0");
+                    return;
+                }
+                List<String> dsSoPhong = tachDanhSachSoPhong(txtSoPhong.getText());
+                if (dsSoPhong.isEmpty()) {
+                    txtCoc.setText("0");
+                    return;
+                }
+                String maLoaiMacDinh = (String) cbMaLoai.getSelectedItem();
+                Map<String, Double> giaTheoLoai = new HashMap<>();
+                double tongTien = 0.0;
+                for (String phongTrim : dsSoPhong) {
+                    tongTien += layGiaPhongCoCache(giaTheoLoai, loaiTheoSoPhong, phongTrim, maLoaiMacDinh, nhan, tra);
+                }
+                double tyLeCoc = ThamSoHeThong.getInstance().getTyLeCocToiThieu();
+                txtCoc.setText(String.valueOf(Math.round(tongTien * tyLeCoc)));
+            } catch (Exception ignored) {}
+        };
 
         Runnable locPhongTheoLoai = () -> {
-            modelPhongTrong.clear();
-            String loai = (String) cbMaLoai.getSelectedItem();
-            java.util.Set<String> phongBan = new java.util.HashSet<>();
-            boolean nhanHomNay = false;
+            dangDongBoPhong[0] = true;
             try {
-                LocalDate dNhan = LocalDate.parse(txtNgayNhan.getText().trim());
-                LocalDate dTra = LocalDate.parse(txtNgayTra.getText().trim());
-                nhanHomNay = dNhan.equals(LocalDate.now());
-                if (dTra.isAfter(dNhan)) {
-                    phongBan.addAll(new hms.dao.PhieuDatPhongDAO().timPhongBiChongLich(dNhan, dTra));
-                }
-            } catch (Exception ignored) {}
-            if (nhanHomNay) {
-                for (Phong ph : dsPhongFinal) {
-                    if (ph.getTrangThai() == TrangThaiPhong.DANG_DON_DEP
-                            || ph.getTrangThai() == TrangThaiPhong.DANG_SU_DUNG) {
-                        phongBan.add(ph.getSoPhong());
+                modelPhongTrong.clear();
+                String loai = (String) cbMaLoai.getSelectedItem();
+                java.util.Set<String> phongBan = new java.util.HashSet<>();
+                boolean nhanHomNay = false;
+                try {
+                    LocalDate dNhan = LocalDate.parse(txtNgayNhan.getText().trim());
+                    LocalDate dTra = LocalDate.parse(txtNgayTra.getText().trim());
+                    nhanHomNay = dNhan.equals(LocalDate.now());
+                    if (dTra.isAfter(dNhan)) {
+                        phongBan.addAll(new hms.dao.PhieuDatPhongDAO().timPhongBiChongLich(dNhan, dTra));
+                    }
+                } catch (Exception ignored) {}
+                if (nhanHomNay) {
+                    for (Phong ph : dsPhongFinal) {
+                        if (ph.getTrangThai() == TrangThaiPhong.DANG_DON_DEP
+                                || ph.getTrangThai() == TrangThaiPhong.DANG_SU_DUNG) {
+                            phongBan.add(ph.getSoPhong());
+                        }
                     }
                 }
-            }
-            for (Phong ph : dsPhongFinal) {
-                if (!ph.isNgungSuDung() && ph.getTrangThai() != TrangThaiPhong.BAO_TRI
-                        && !phongBan.contains(ph.getSoPhong()) && loai.equals(ph.getMaLoai())) {
-                    modelPhongTrong.addElement(ph.getSoPhong() + " (Tầng " + ph.getTang() + ")");
+                for (Phong ph : dsPhongFinal) {
+                    if (!ph.isNgungSuDung() && ph.getTrangThai() != TrangThaiPhong.BAO_TRI
+                            && !phongBan.contains(ph.getSoPhong()) && loai.equals(ph.getMaLoai())) {
+                        modelPhongTrong.addElement(ph.getSoPhong() + " (Tầng " + ph.getTang() + ")");
+                    }
                 }
-            }
-            phongDaChon.removeAll(phongBan);
-            txtSoPhong.setText(String.join(", ", phongDaChon));
-            for (int i = 0; i < modelPhongTrong.size(); i++) {
-                String so = modelPhongTrong.getElementAt(i).split(" ")[0];
-                if (phongDaChon.contains(so)) {
-                    listPhongTrong.addSelectionInterval(i, i);
+                phongDaChon.removeAll(phongBan);
+                txtSoPhong.setText(String.join(", ", phongDaChon));
+                for (int i = 0; i < modelPhongTrong.size(); i++) {
+                    String so = modelPhongTrong.getElementAt(i).split(" ")[0];
+                    if (phongDaChon.contains(so)) {
+                        listPhongTrong.addSelectionInterval(i, i);
+                    }
                 }
+            } finally {
+                dangDongBoPhong[0] = false;
             }
+            capNhatTienCoc.run();
         };
         cbMaLoai.addActionListener(e -> locPhongTheoLoai.run());
         javax.swing.event.DocumentListener ngayChangeListener = new javax.swing.event.DocumentListener() {
@@ -243,8 +284,19 @@ public class DatPhongPanel extends JPanel {
         txtNgayTra.getDocument().addDocumentListener(ngayChangeListener);
         txtNgayNhan.addActionListener(e -> locPhongTheoLoai.run());
         txtNgayTra.addActionListener(e -> locPhongTheoLoai.run());
+        txtSoPhong.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void onChanged() {
+                if (!dangDongBoPhong[0]) {
+                    capNhatTienCoc.run();
+                }
+            }
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { onChanged(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { onChanged(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { onChanged(); }
+        });
+        txtSoPhong.addActionListener(e -> capNhatTienCoc.run());
         listPhongTrong.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
+            if (!e.getValueIsAdjusting() && !dangDongBoPhong[0]) {
                 for (int i = 0; i < modelPhongTrong.size(); i++) {
                     String so = modelPhongTrong.getElementAt(i).split(" ")[0];
                     if (listPhongTrong.isSelectedIndex(i)) {
@@ -253,16 +305,19 @@ public class DatPhongPanel extends JPanel {
                         phongDaChon.remove(so);
                     }
                 }
-                txtSoPhong.setText(String.join(", ", phongDaChon));
+                dangDongBoPhong[0] = true;
+                try {
+                    txtSoPhong.setText(String.join(", ", phongDaChon));
+                } finally {
+                    dangDongBoPhong[0] = false;
+                }
+                capNhatTienCoc.run();
             }
         });
         locPhongTheoLoai.run();
         JButton btnLocPhongTheoNgay = new JButton("Lọc phòng trống theo ngày");
         ThemeHMS.styleGoldButton(btnLocPhongTheoNgay);
         btnLocPhongTheoNgay.addActionListener(e -> locPhongTheoLoai.run());
-        JComboBox<KenhDat> cbKenh = new JComboBox<>(KenhDat.values());
-        JTextField txtCoc = new JTextField("500000");
-        JComboBox<HinhThucThanhToan> cbHinhThuc = new JComboBox<>(HinhThucThanhToan.values());
         JCheckBox chkDoan = new JCheckBox("Đặt đoàn (>= 5 phòng)");
         JTextField txtTenDoan = new JTextField();
         JTextField txtYeuCau = new JTextField();
@@ -288,7 +343,7 @@ public class DatPhongPanel extends JPanel {
         p.add(new JLabel("Giờ nhận dự kiến (HH:mm):")); p.add(txtGioNhan);
         p.add(new JLabel("<html>Ngày trả (yyyy-MM-dd) <font color='red'>*</font>:</html>")); p.add(txtNgayTra);
         p.add(new JLabel("Kiểm tra phòng theo ngày:")); p.add(btnLocPhongTheoNgay);
-        JLabel lblCoc = new JLabel("<html>Tiền cọc (đ) <font color='red'>*</font>:</html>");
+        JLabel lblCoc = new JLabel("<html>Tiền cọc (20% tiền phòng) <font color='red'>*</font>:</html>");
         JLabel lblHinhThuc = new JLabel("Hình thức thanh toán cọc:");
         p.add(new JLabel("<html>Kênh đặt <font color='red'>*</font>:</html>")); p.add(cbKenh);
         p.add(lblCoc); p.add(txtCoc);
@@ -304,8 +359,8 @@ public class DatPhongPanel extends JPanel {
             cbHinhThuc.setVisible(quaDT);
             if (!quaDT) {
                 txtCoc.setText("0");
-            } else if (txtCoc.getText().trim().isEmpty() || txtCoc.getText().trim().equals("0")) {
-                txtCoc.setText("500000");
+            } else {
+                capNhatTienCoc.run();
             }
             p.revalidate();
             p.repaint();
@@ -322,10 +377,6 @@ public class DatPhongPanel extends JPanel {
                 LocalDate nhan = LocalDate.parse(txtNgayNhan.getText().trim());
                 LocalDate tra = LocalDate.parse(txtNgayTra.getText().trim());
                 String maLoaiMacDinh = (String) cbMaLoai.getSelectedItem();
-                Map<String, String> loaiTheoSoPhong = new HashMap<>();
-                for (Phong ph : dsPhongFinal) {
-                    loaiTheoSoPhong.put(ph.getSoPhong(), ph.getMaLoai());
-                }
                 Map<String, Double> giaTheoLoai = new HashMap<>();
                 boolean quaDT = cbKenh.getSelectedItem() == KenhDat.DIEN_THOAI;
                 double coc = quaDT ? Double.parseDouble(txtCoc.getText().trim()) : 0.0;
@@ -339,7 +390,10 @@ public class DatPhongPanel extends JPanel {
                 KhachHang kh;
                 if (chkKhachMoi.isSelected()) {
                     kh = new KhachHang(null, txtHoTen.getText().trim(), txtSDT.getText().trim(), txtCCCD.getText().trim());
-                    kh.setNgaySinh(LocalDate.parse(txtNgaySinh.getText().trim()));
+                    String nsStr = txtNgaySinh.getText().trim();
+                    if (!nsStr.isEmpty()) {
+                        kh.setNgaySinh(LocalDate.parse(nsStr));
+                    }
                     kh.setGioiTinh((String) cbGioiTinh.getSelectedItem());
                     kh.setPassport(txtPassport.getText().trim());
                     kh.setQuocTich(txtQuocTich.getText().trim());
@@ -350,20 +404,38 @@ public class DatPhongPanel extends JPanel {
                     kh = (KhachHang) cbKH.getSelectedItem();
                 }
 
+                String nlStr = txtNguoiLon.getText().trim();
+                String teStr = txtTreEm.getText().trim();
+                int tongNL = nlStr.isEmpty() ? 1 : Integer.parseInt(nlStr);
+                int tongTE = teStr.isEmpty() ? 0 : Integer.parseInt(teStr);
+                if (tongNL < 1) {
+                    JOptionPane.showMessageDialog(this, "Số người lớn phải >= 1!", "Dữ liệu không hợp lệ", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                if (tongTE < 0) {
+                    JOptionPane.showMessageDialog(this, "Số trẻ em phải >= 0!", "Dữ liệu không hợp lệ", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
+                List<String> dsSoPhong = tachDanhSachSoPhong(txtSoPhong.getText());
+                if (dsSoPhong.isEmpty()) {
+                    JOptionPane.showMessageDialog(this, "Vui lòng chọn hoặc nhập ít nhất 1 phòng!", "Thiếu phòng", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+
                 List<ChiTietDatPhong> chiTiets = new ArrayList<>();
-                for (String sp : txtSoPhong.getText().split(",")) {
-                    String phongTrim = sp.trim();
-                    if (!phongTrim.isEmpty()) {
-                        String maLoaiPhong = loaiTheoSoPhong.getOrDefault(phongTrim, maLoaiMacDinh);
-                        Double giaPhong = giaTheoLoai.get(maLoaiPhong);
-                        if (giaPhong == null) {
-                            giaPhong = controller.tinhGiaPhong(maLoaiPhong, nhan, tra);
-                            giaTheoLoai.put(maLoaiPhong, giaPhong);
-                        }
-                        int nl = Integer.parseInt(txtNguoiLon.getText().trim());
-                        int te = Integer.parseInt(txtTreEm.getText().trim());
-                        chiTiets.add(new ChiTietDatPhong(null, phongTrim, giaPhong, nl, te));
-                    }
+                int soPhongChon = dsSoPhong.size();
+                int nlMoiPhong = tongNL / soPhongChon;
+                int nlDu = tongNL % soPhongChon;
+                int teMoiPhong = tongTE / soPhongChon;
+                int teDu = tongTE % soPhongChon;
+
+                for (int idx = 0; idx < soPhongChon; idx++) {
+                    String phongTrim = dsSoPhong.get(idx);
+                    double giaPhong = layGiaPhongCoCache(giaTheoLoai, loaiTheoSoPhong, phongTrim, maLoaiMacDinh, nhan, tra);
+                    int nl = nlMoiPhong + (idx < nlDu ? 1 : 0);
+                    int te = teMoiPhong + (idx < teDu ? 1 : 0);
+                    chiTiets.add(new ChiTietDatPhong(null, phongTrim, giaPhong, nl, te));
                 }
 
                 String yeuCau = txtYeuCau.getText().trim();
@@ -410,6 +482,33 @@ public class DatPhongPanel extends JPanel {
                 JOptionPane.showMessageDialog(this, "Dữ liệu nhập không hợp lệ: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
             }
         }
+    }
+
+    private List<String> tachDanhSachSoPhong(String rawSoPhong) {
+        List<String> dsSoPhong = new ArrayList<>();
+        if (rawSoPhong == null) return dsSoPhong;
+        for (String sp : rawSoPhong.split(",")) {
+            String phongTrim = sp.trim();
+            if (!phongTrim.isEmpty()) {
+                dsSoPhong.add(phongTrim);
+            }
+        }
+        return dsSoPhong;
+    }
+
+    private double layGiaPhongCoCache(Map<String, Double> giaTheoLoai, Map<String, String> loaiTheoSoPhong,
+                                      String soPhong, String maLoaiMacDinh,
+                                      LocalDate nhan, LocalDate tra) throws NghiepVuException {
+        String maLoaiPhong = loaiTheoSoPhong.get(soPhong);
+        if (maLoaiPhong == null || maLoaiPhong.trim().isEmpty()) {
+            maLoaiPhong = maLoaiMacDinh;
+        }
+        Double giaPhong = giaTheoLoai.get(maLoaiPhong);
+        if (giaPhong == null) {
+            giaPhong = controller.tinhGiaPhong(maLoaiPhong, nhan, tra);
+            giaTheoLoai.put(maLoaiPhong, giaPhong);
+        }
+        return giaPhong;
     }
 
     private void xuLyHuyPhieu() {

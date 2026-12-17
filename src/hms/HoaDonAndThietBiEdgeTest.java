@@ -3,7 +3,10 @@ package hms;
 import hms.model.HoaDon;
 import hms.model.ThietBiPhong;
 import hms.model.TinhTrangThietBi;
+import hms.model.VaiTro;
+import hms.service.NghiepVuException;
 import hms.service.QuanLyLuuTruService;
+import hms.service.ThietBiService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,6 +32,8 @@ public class HoaDonAndThietBiEdgeTest {
         testThietBiVuotQuaTuoiTho();
         testThietBiNgayMuaTuongLai();
         testThietBiGiaMuaAm();
+        testBR19SoLuongVaMienGiamQuanLy();
+        testNhomThietBiVaTuoiThoMacDinh();
         testHoaDonGiaTriAmVaTongBangKhong();
         testPhuThuTraMuonCacMocBien();
         System.out.println("ALL HOADON & THIETBI EDGE TESTS PASSED 100%!");
@@ -46,11 +51,11 @@ public class HoaDonAndThietBiEdgeTest {
 
     private static void testThietBiVuotQuaTuoiTho() {
         LocalDate ngayMua = LocalDate.of(2020, 1, 1);
-        LocalDate ngayTinh = LocalDate.of(2026, 1, 1); // 6 nam > tuoiThoNam 4
+        LocalDate ngayTinh = LocalDate.of(2026, 1, 1); // 6 nam > tuoiThoNam 4 -> ap dung muc san 10%
         ThietBiPhong tb = new ThietBiPhong("TB03", "102", "Máy lạnh", new BigDecimal("12000000"), ngayMua, 4, TinhTrangThietBi.MAT);
 
-        assertBigDecimalEquals("0", tb.tinhGiaTriConLai(ngayTinh), "Vuot qua tuoi tho: giaTriConLai == 0");
-        assertBigDecimalEquals("0", tb.tinhTienDenBu(ngayTinh), "Vuot qua tuoi tho (MAT): tienDenBu == 0");
+        assertBigDecimalEquals("1200000", tb.tinhGiaTriConLai(ngayTinh), "BR-19 vuot qua tuoi tho: muc san toi thieu 10%");
+        assertBigDecimalEquals("1200000", tb.tinhTienDenBu(ngayTinh), "BR-19 vuot qua tuoi tho (MAT): tienDenBu == 10% gia mua");
     }
 
     private static void testThietBiNgayMuaTuongLai() {
@@ -68,6 +73,32 @@ public class HoaDonAndThietBiEdgeTest {
 
         assertBigDecimalEquals("0", tb.tinhGiaTriConLai(ngay), "giaMuaMoi < 0: giaTriConLai == 0");
         assertBigDecimalEquals("0", tb.tinhTienDenBu(ngay), "giaMuaMoi < 0 (MAT): tienDenBu == 0");
+    }
+
+    private static void testBR19SoLuongVaMienGiamQuanLy() {
+        LocalDate ngay = LocalDate.of(2026, 5, 1);
+        ThietBiPhong ly = new ThietBiPhong("TB06", "101", "Ly thủy tinh", new BigDecimal("200000"), ngay, 5, 4, TinhTrangThietBi.HONG);
+        ly.setSoLuongHuHong(3);
+        // 3 cai hong * 200.000 = 600.000
+        assertBigDecimalEquals("600000", ly.tinhTienDenBu(ngay), "BR-19: gia tri con lai nhan so luong hong/mat");
+
+        ThietBiService service = new ThietBiService();
+        try {
+            BigDecimal sauGiam = service.apDungMienGiamQuanLy(new BigDecimal("600000"), 0.50, VaiTro.QUAN_LY);
+            assertBigDecimalEquals("300000", sauGiam, "BR-19: Quan ly duyet giam 50%");
+        } catch (NghiepVuException e) {
+            throw new AssertionError("Quan ly phai duoc duyet mien/giam: " + e.getMessage());
+        }
+
+        boolean chanLeTan = false;
+        try {
+            service.apDungMienGiamQuanLy(new BigDecimal("600000"), 0.50, VaiTro.LE_TAN);
+        } catch (NghiepVuException e) {
+            chanLeTan = true;
+        }
+        if (!chanLeTan) {
+            throw new AssertionError("FAIL [BR-19]: Le tan khong duoc phep tu y mien/giam den bu");
+        }
     }
 
     private static void testHoaDonGiaTriAmVaTongBangKhong() {
@@ -111,5 +142,21 @@ public class HoaDonAndThietBiEdgeTest {
         assertDoubleEquals(300_000, QuanLyLuuTruService.tinhPhuThuTraMuon(duKien, duKien.plusMinutes(61), giaMotDem), "Tra muon 61 phut -> 30% gia dem");
         assertDoubleEquals(300_000, QuanLyLuuTruService.tinhPhuThuTraMuon(duKien, duKien.plusMinutes(180), giaMotDem), "Tra muon 180 phut -> 30% gia dem");
         assertDoubleEquals(1_000_000, QuanLyLuuTruService.tinhPhuThuTraMuon(duKien, duKien.plusMinutes(181), giaMotDem), "Tra muon 181 phut -> 100% gia dem");
+    }
+
+    private static void testNhomThietBiVaTuoiThoMacDinh() {
+        if (hms.model.NhomThietBi.values().length != 5) {
+            throw new AssertionError("Phai co du 5 nhom thiet bi");
+        }
+        LocalDate ngayMua = LocalDate.of(2025, 1, 1);
+        LocalDate ngayTinh = LocalDate.of(2026, 1, 1); // 1 nam / tuoi tho 2 nam = con 50%
+        ThietBiPhong chanGa = new ThietBiPhong(
+            "TB101_DV1", "101", hms.model.NhomThietBi.DO_VAI, "Bộ chăn ga gối",
+            new BigDecimal("2000000"), ngayMua, hms.model.NhomThietBi.DO_VAI.getTuoiThoMacDinhNam(), 1, TinhTrangThietBi.HONG
+        );
+        if (chanGa.getNhomThietBi() != hms.model.NhomThietBi.DO_VAI || chanGa.getTuoiThoNam() != 2) {
+            throw new AssertionError("Nhom DO_VAI va tuoi tho 2 nam khong khop");
+        }
+        assertBigDecimalEquals("1000000", chanGa.tinhTienDenBu(ngayTinh), "Khau hao DO_VAI 1/2 nam = 50%");
     }
 }

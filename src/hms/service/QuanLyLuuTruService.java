@@ -134,14 +134,18 @@ public class QuanLyLuuTruService {
             hd.setTienPhong(0);
             hd.setTienDichVu(tienDichVu);
 
-            java.math.BigDecimal denBuTuDong = java.math.BigDecimal.ZERO;
-            ThietBiService thietBiService = new ThietBiService();
-            if (phieu.getChiTietList() != null) {
-                for (ChiTietDatPhong ct : phieu.getChiTietList()) {
-                    denBuTuDong = denBuTuDong.add(thietBiService.tinhTongDenBuTuDB(ct.getSoPhong(), java.time.LocalDate.now()));
+            if (tienDenBu < 0) {
+                java.math.BigDecimal denBuTuDong = java.math.BigDecimal.ZERO;
+                ThietBiService thietBiService = new ThietBiService();
+                if (phieu.getChiTietList() != null) {
+                    for (ChiTietDatPhong ct : phieu.getChiTietList()) {
+                        denBuTuDong = denBuTuDong.add(thietBiService.tinhTongDenBuTuDB(ct.getSoPhong(), java.time.LocalDate.now()));
+                    }
                 }
+                hd.setTienDenBu(denBuTuDong.doubleValue());
+            } else {
+                hd.setTienDenBu(tienDenBu);
             }
-            hd.setTienDenBu(denBuTuDong.doubleValue() + Math.max(0, tienDenBu));
             hd.setPhuPhi(phuPhiKhac + phuThuMuon);
             hd.setTienDaCoc(0);
 

@@ -29,16 +29,33 @@ public class KhoHangDAO {
                 + "thanh_tien DECIMAL(15,2), "
                 + "ngay_nhap TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
                 + ")";
+        String sqlSuDung = "CREATE TABLE IF NOT EXISTS su_dung_vat_tu ("
+                + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                + "ma_luu_tru VARCHAR(20), "
+                + "so_phong VARCHAR(10), "
+                + "ma_hang VARCHAR(20), "
+                + "ten_hang VARCHAR(150), "
+                + "so_luong INT, "
+                + "don_gia DECIMAL(15,2), "
+                + "thanh_tien DECIMAL(15,2), "
+                + "nguon VARCHAR(30), "
+                + "thoi_gian TIMESTAMP DEFAULT CURRENT_TIMESTAMP"
+                + ")";
         try (Connection c = DBConnection.layKetNoi(); Statement st = c.createStatement()) {
             st.execute(sql);
             st.execute(sqlChiPhi);
+            st.execute(sqlSuDung);
             try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM kho_hang")) {
                 if (rs.next() && rs.getInt(1) == 0) {
-                    st.executeUpdate("INSERT INTO kho_hang(ma_hang, ten_hang, don_vi, ton_kho, muc_toi_thieu) VALUES "
+                    st.executeUpdate("INSERT IGNORE INTO kho_hang(ma_hang, ten_hang, don_vi, ton_kho, muc_toi_thieu) VALUES "
                             + "('HH01', 'Nước suối Lavie 500ml', 'Chai', 120, 30), "
                             + "('HH02', 'Khăn tắm trắng lớn', 'Cái', 45, 20), "
                             + "('HH03', 'Bộ bàn chải & kem đánh răng', 'Bộ', 15, 25), "
-                            + "('HH04', 'Dầu gội & sữa tắm mini', 'Chai', 80, 30)");
+                            + "('HH04', 'Dầu gội & sữa tắm mini', 'Chai', 80, 30), "
+                            + "('HH05', 'Dao cạo râu', 'Cái', 100, 20)");
+                } else {
+                    st.executeUpdate("INSERT IGNORE INTO kho_hang(ma_hang, ten_hang, don_vi, ton_kho, muc_toi_thieu) VALUES "
+                            + "('HH05', 'Dao cạo râu', 'Cái', 100, 20)");
                 }
             }
         }
@@ -189,5 +206,118 @@ public class KhoHangDAO {
 
     public double layTongChiPhiNhapKho() throws SQLException {
         return tongChiPhiNhapKho();
+    }
+
+    public void xuatVatTuSuDung(String maLuuTru, String soPhong, String maHang, String tenHang,
+                                  int soLuong, double donGia, String nguon) throws SQLException {
+        if (soLuong <= 0) {
+            return;
+        }
+        if (donGia < 0) {
+            throw new SQLException("Đơn giá vật tư không được âm.");
+        }
+        damBaoBang();
+        double thanhTien = soLuong * donGia;
+        String sqlUpdate = "UPDATE kho_hang SET ton_kho = ton_kho - ? WHERE ma_hang = ? AND (ton_kho - ?) >= 0";
+        String sqlInsert = "INSERT INTO su_dung_vat_tu(ma_luu_tru, so_phong, ma_hang, ten_hang, so_luong, don_gia, thanh_tien, nguon) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        try (Connection c = DBConnection.layKetNoi()) {
+            boolean oldAutoCommit = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try (PreparedStatement psUpdate = c.prepareStatement(sqlUpdate);
+                 PreparedStatement psInsert = c.prepareStatement(sqlInsert)) {
+                psUpdate.setInt(1, soLuong);
+                psUpdate.setString(2, maHang);
+                psUpdate.setInt(3, soLuong);
+                if (psUpdate.executeUpdate() == 0) {
+                    throw new SQLException("Không thể xuất vật tư (mã hàng không tồn tại hoặc không đủ tồn kho): " + maHang);
+                }
+                psInsert.setString(1, maLuuTru);
+                psInsert.setString(2, soPhong);
+                psInsert.setString(3, maHang);
+                psInsert.setString(4, tenHang);
+                psInsert.setInt(5, soLuong);
+                psInsert.setDouble(6, donGia);
+                psInsert.setDouble(7, thanhTien);
+                psInsert.setString(8, nguon);
+                psInsert.executeUpdate();
+                c.commit();
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    c.rollback();
+                } catch (SQLException ignored) {
+                }
+                throw ex;
+            } finally {
+                try {
+                    c.setAutoCommit(oldAutoCommit);
+                } catch (SQLException ignored) {
+                }
+            }
+        }
+    }
+
+    public double tongTienGoiThem(String maLuuTru) throws SQLException {
+        damBaoBang();
+        String sql = "SELECT COALESCE(SUM(thanh_tien), 0) FROM su_dung_vat_tu WHERE ma_luu_tru = ? AND nguon = 'GOI_THEM'";
+        try (Connection c = DBConnection.layKetNoi();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, maLuuTru);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getDouble(1);
+                }
+            }
+        }
+        return 0;
+    }
+
+    public List<Object[]> layLichSuNhapKho() throws SQLException {
+        damBaoBang();
+        List<Object[]> ds = new ArrayList<>();
+        String sql = "SELECT id, ma_hang, ten_hang, so_luong, don_gia, thanh_tien, ngay_nhap "
+                + "FROM chi_phi_nhap_kho ORDER BY ngay_nhap DESC, id DESC";
+        try (Connection c = DBConnection.layKetNoi();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ds.add(new Object[]{
+                        rs.getInt("id"),
+                        rs.getString("ma_hang"),
+                        rs.getString("ten_hang"),
+                        rs.getInt("so_luong"),
+                        rs.getDouble("don_gia"),
+                        rs.getDouble("thanh_tien"),
+                        rs.getTimestamp("ngay_nhap")
+                });
+            }
+        }
+        return ds;
+    }
+
+    public List<Object[]> layLichSuSuDungVatTu() throws SQLException {
+        damBaoBang();
+        List<Object[]> ds = new ArrayList<>();
+        String sql = "SELECT id, ma_luu_tru, so_phong, ma_hang, ten_hang, so_luong, don_gia, thanh_tien, nguon, thoi_gian "
+                + "FROM su_dung_vat_tu ORDER BY thoi_gian DESC, id DESC";
+        try (Connection c = DBConnection.layKetNoi();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ds.add(new Object[]{
+                        rs.getInt("id"),
+                        rs.getString("ma_luu_tru"),
+                        rs.getString("so_phong"),
+                        rs.getString("ma_hang"),
+                        rs.getString("ten_hang"),
+                        rs.getInt("so_luong"),
+                        rs.getDouble("don_gia"),
+                        rs.getDouble("thanh_tien"),
+                        rs.getString("nguon"),
+                        rs.getTimestamp("thoi_gian")
+                });
+            }
+        }
+        return ds;
     }
 }
