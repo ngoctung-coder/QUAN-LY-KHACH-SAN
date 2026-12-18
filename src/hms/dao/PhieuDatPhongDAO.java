@@ -9,14 +9,32 @@ import java.util.List;
 public class PhieuDatPhongDAO {
     public List<PhieuDatPhong> layTatCa() throws SQLException {
         String sql = "SELECT * FROM phieu_dat_phong ORDER BY ngay_lap DESC";
+        String sqlAllCT = "SELECT * FROM chi_tiet_dat_phong";
         List<PhieuDatPhong> ds = new ArrayList<>();
-        try (Connection c = DBConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                PhieuDatPhong p = mapPhieu(rs);
-                p.setChiTietList(layChiTiet(c, p.getMaPhieu()));
-                ds.add(p);
+        java.util.Map<String, List<ChiTietDatPhong>> ctMap = new java.util.HashMap<>();
+        try (Connection c = DBConnection.getConnection()) {
+            try (PreparedStatement psCT = c.prepareStatement(sqlAllCT);
+                 ResultSet rsCT = psCT.executeQuery()) {
+                while (rsCT.next()) {
+                    String maPhieu = rsCT.getString("ma_phieu");
+                    ChiTietDatPhong ct = new ChiTietDatPhong(
+                        maPhieu,
+                        rsCT.getString("so_phong"),
+                        rsCT.getDouble("gia_ap_dung"),
+                        rsCT.getInt("so_nguoi_lon"),
+                        rsCT.getInt("so_tre_em")
+                    );
+                    ct.setId(rsCT.getInt("id"));
+                    ctMap.computeIfAbsent(maPhieu, k -> new ArrayList<>()).add(ct);
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    PhieuDatPhong p = mapPhieu(rs);
+                    p.setChiTietList(ctMap.getOrDefault(p.getMaPhieu(), new ArrayList<>()));
+                    ds.add(p);
+                }
             }
         }
         return ds;

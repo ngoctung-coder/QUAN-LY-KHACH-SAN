@@ -11,8 +11,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class KhoHangDAO {
+    private static volatile boolean daKhoiTao = false;
 
     public void damBaoBang() throws SQLException {
+        if (daKhoiTao) {
+            return;
+        }
         String sql = "CREATE TABLE IF NOT EXISTS kho_hang ("
                 + "ma_hang VARCHAR(20) PRIMARY KEY, "
                 + "ten_hang VARCHAR(150) NOT NULL, "
@@ -58,6 +62,7 @@ public class KhoHangDAO {
                             + "('HH05', 'Dao cạo râu', 'Cái', 100, 20)");
                 }
             }
+            daKhoiTao = true;
         }
     }
 

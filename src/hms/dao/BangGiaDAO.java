@@ -7,7 +7,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BangGiaDAO {
+    private static final long CACHE_TTL_MS = 60_000L;
+    private static volatile List<BangGia> cacheBangGia;
+    private static volatile long cacheBangGiaAt = 0L;
+    private static final java.util.Map<String, LoaiPhong> cacheLoaiPhong = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile long cacheLoaiPhongAt = 0L;
+
     public List<BangGia> layTatCa() throws SQLException {
+        long now = System.currentTimeMillis();
+        if (cacheBangGia != null && (now - cacheBangGiaAt) < CACHE_TTL_MS) {
+            return new ArrayList<>(cacheBangGia);
+        }
         String sql = "SELECT * FROM bang_gia";
         List<BangGia> ds = new ArrayList<>();
         try (Connection c = DBConnection.getConnection();
@@ -25,17 +35,24 @@ public class BangGiaDAO {
                 ));
             }
         }
-        return ds;
+        cacheBangGia = ds;
+        cacheBangGiaAt = now;
+        return new ArrayList<>(ds);
     }
 
     public LoaiPhong timLoaiPhong(String maLoai) throws SQLException {
-        String sql = "SELECT * FROM loai_phong WHERE ma = ?";
+        if (maLoai == null) return null;
+        long now = System.currentTimeMillis();
+        if ((now - cacheLoaiPhongAt) < CACHE_TTL_MS && cacheLoaiPhong.containsKey(maLoai)) {
+            return cacheLoaiPhong.get(maLoai);
+        }
+        String sql = "SELECT * FROM loai_phong";
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, maLoai);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) return null;
-                return new LoaiPhong(
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            cacheLoaiPhong.clear();
+            while (rs.next()) {
+                LoaiPhong lp = new LoaiPhong(
                     rs.getString("ma"),
                     rs.getString("ten"),
                     rs.getInt("suc_chua"),
@@ -44,7 +61,10 @@ public class BangGiaDAO {
                     rs.getString("tien_nghi"),
                     rs.getBoolean("ngung_su_dung")
                 );
+                cacheLoaiPhong.put(lp.getMa(), lp);
             }
+            cacheLoaiPhongAt = now;
         }
+        return cacheLoaiPhong.get(maLoai);
     }
 }

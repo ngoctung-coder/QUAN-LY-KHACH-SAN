@@ -53,6 +53,12 @@ public class ThietBiPhongDAO {
                 + ")";
         try (Connection c = DBConnection.layKetNoi(); Statement st = c.createStatement()) {
             st.execute(sql);
+            try (ResultSet rsCount = st.executeQuery("SELECT COUNT(*) FROM thiet_bi_phong")) {
+                if (rsCount.next() && rsCount.getInt(1) > 0) {
+                    daKhoiTao = true;
+                    return;
+                }
+            }
             try { st.execute("ALTER TABLE thiet_bi_phong MODIFY COLUMN ma_thiet_bi VARCHAR(30)"); } catch (SQLException ignored) {}
             try { st.execute("ALTER TABLE thiet_bi_phong MODIFY COLUMN ten_thiet_bi VARCHAR(120) NOT NULL"); } catch (SQLException ignored) {}
             try { st.execute("ALTER TABLE thiet_bi_phong ADD COLUMN nhom_thiet_bi VARCHAR(30) NOT NULL DEFAULT 'KHAC'"); } catch (SQLException ignored) {}
@@ -167,6 +173,9 @@ public class ThietBiPhongDAO {
     }
 
     public void them(ThietBiPhong tb) throws SQLException {
+        if (tb.getNgayMua() != null && tb.getNgayMua().isAfter(java.time.LocalDate.now())) {
+            throw new SQLException("Ngày mua thiết bị phải là hôm nay hoặc trong quá khứ.");
+        }
         damBaoBang();
         String sql = "INSERT INTO thiet_bi_phong("
                 + "ma_thiet_bi, so_phong, nhom_thiet_bi, ten_thiet_bi, gia_mua_moi, ngay_mua, tuoi_tho_nam, so_luong, so_luong_hu_hong, tinh_trang"
@@ -187,6 +196,9 @@ public class ThietBiPhongDAO {
     }
 
     public void sua(ThietBiPhong tb) throws SQLException {
+        if (tb.getNgayMua() != null && tb.getNgayMua().isAfter(java.time.LocalDate.now())) {
+            throw new SQLException("Ngày mua thiết bị phải là hôm nay hoặc trong quá khứ.");
+        }
         damBaoBang();
         String sql = "UPDATE thiet_bi_phong SET nhom_thiet_bi = ?, ten_thiet_bi = ?, gia_mua_moi = ?, "
                 + "ngay_mua = ?, tuoi_tho_nam = ?, so_luong = ?, so_luong_hu_hong = ?, tinh_trang = ? "

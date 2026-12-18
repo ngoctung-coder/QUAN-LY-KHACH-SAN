@@ -8,6 +8,7 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             ThemeHMS.setupGlobalUI();
+            hms.dao.DBConnection.khoiDongTruoc();
             new LoginFrame().setVisible(true);
         });
     }

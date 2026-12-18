@@ -69,6 +69,17 @@ public class ThietBiPhong {
     }
 
     /**
+     * BR-19: Tỷ lệ % hao mòn theo ngày sử dụng và tuổi thọ (tối đa 90% do mức sàn giá trị còn lại 10%).
+     */
+    public double tinhPhanTramHaoMon(LocalDate ngayTinh) {
+        LocalDate moc = ngayTinh != null ? ngayTinh : LocalDate.now();
+        long soNgaySuDung = Math.max(0L, ChronoUnit.DAYS.between(ngayMua, moc));
+        double soNamSuDung = soNgaySuDung / 365.0;
+        double tyLeHaoMon = Math.min(0.90, soNamSuDung / Math.max(1, tuoiThoNam));
+        return Math.round(tyLeHaoMon * 1000.0) / 10.0;
+    }
+
+    /**
      * BR-19: Tiền đền bù = giá trị còn lại * số lượng hỏng/mất nếu thiết bị Hỏng hoặc Mất; ngược lại = 0.
      */
     public BigDecimal tinhTienDenBu(LocalDate ngayTinh) {

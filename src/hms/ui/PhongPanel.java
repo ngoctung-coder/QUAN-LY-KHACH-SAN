@@ -505,7 +505,7 @@ public class PhongPanel extends JPanel implements PhongObserver {
         JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(this),
                 "Danh sách thiết bị Phòng " + soPhong + " (Loại " + phong.getMaLoai() + ")",
                 Dialog.ModalityType.APPLICATION_MODAL);
-        dlg.setSize(880, 500);
+        dlg.setSize(960, 500);
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout(8, 8));
 
@@ -531,7 +531,7 @@ public class PhongPanel extends JPanel implements PhongObserver {
         dlg.add(pnlTop, BorderLayout.NORTH);
 
         DefaultTableModel modelTB = new DefaultTableModel(
-            new String[]{"Mã TB", "Nhóm", "Tên thiết bị", "SL", "Giá mua mới", "Ngày mua", "Tuổi thọ", "Giá trị còn lại", "Tình trạng"}, 0
+            new String[]{"Mã TB", "Nhóm", "Tên thiết bị", "SL", "Giá mua mới", "Ngày mua", "Tuổi thọ", "% hao mòn", "Giá trị còn lại", "Tình trạng"}, 0
         ) {
             @Override
             public boolean isCellEditable(int row, int col) { return false; }
@@ -560,6 +560,7 @@ public class PhongPanel extends JPanel implements PhongObserver {
                         String.format("%,.0f đ", tb.getGiaMuaMoi()),
                         tb.getNgayMua(),
                         tb.getTuoiThoNam() + " năm",
+                        String.format("%.1f%%", tb.tinhPhanTramHaoMon(homNay)),
                         String.format("%,.0f đ", tb.tinhGiaTriConLai(homNay)),
                         tb.getTinhTrang().getMoTa()
                     });
@@ -604,6 +605,10 @@ public class PhongPanel extends JPanel implements PhongObserver {
                     int sl = Integer.parseInt(txtSL.getText().trim());
                     java.math.BigDecimal gia = new java.math.BigDecimal(txtGia.getText().trim());
                     java.time.LocalDate ngayMua = java.time.LocalDate.parse(txtNgayMua.getText().trim());
+                    if (ngayMua.isAfter(java.time.LocalDate.now())) {
+                        JOptionPane.showMessageDialog(dlg, "Ngày mua thiết bị phải là hôm nay hoặc trong quá khứ!", "Ngày không hợp lệ", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
                     int tuoiTho = Integer.parseInt(txtTuoiTho.getText().trim());
                     if (sl <= 0 || tuoiTho <= 0 || gia.compareTo(java.math.BigDecimal.ZERO) < 0) {
                         JOptionPane.showMessageDialog(dlg, "Số lượng > 0, Tuổi thọ > 0 và Giá mua >= 0!");
@@ -659,6 +664,10 @@ public class PhongPanel extends JPanel implements PhongObserver {
                     int sl = Integer.parseInt(txtSL.getText().trim());
                     java.math.BigDecimal gia = new java.math.BigDecimal(txtGia.getText().trim());
                     java.time.LocalDate ngayMua = java.time.LocalDate.parse(txtNgayMua.getText().trim());
+                    if (ngayMua.isAfter(java.time.LocalDate.now())) {
+                        JOptionPane.showMessageDialog(dlg, "Ngày mua thiết bị phải là hôm nay hoặc trong quá khứ!", "Ngày không hợp lệ", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
                     int tuoiTho = Integer.parseInt(txtTuoiTho.getText().trim());
                     if (sl <= 0 || tuoiTho <= 0 || gia.compareTo(java.math.BigDecimal.ZERO) < 0) {
                         JOptionPane.showMessageDialog(dlg, "Số lượng > 0, Tuổi thọ > 0 và Giá mua >= 0!");

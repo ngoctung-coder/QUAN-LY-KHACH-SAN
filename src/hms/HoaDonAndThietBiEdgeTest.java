@@ -158,5 +158,8 @@ public class HoaDonAndThietBiEdgeTest {
             throw new AssertionError("Nhom DO_VAI va tuoi tho 2 nam khong khop");
         }
         assertBigDecimalEquals("1000000", chanGa.tinhTienDenBu(ngayTinh), "Khau hao DO_VAI 1/2 nam = 50%");
+        assertDoubleEquals(50.0, chanGa.tinhPhanTramHaoMon(ngayTinh), "Phan tram hao mon 1/2 nam = 50.0%");
+        assertDoubleEquals(0.0, chanGa.tinhPhanTramHaoMon(ngayMua), "Moi mua -> hao mon 0.0%");
+        assertDoubleEquals(90.0, chanGa.tinhPhanTramHaoMon(LocalDate.of(2030, 1, 1)), "Vuot tuoi tho -> hao mon toi da 90.0%");
     }
 }

@@ -6,7 +6,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class KhachHangDAO {
+    private static final long CACHE_TTL_MS = 30_000L;
+    private static volatile List<KhachHang> cacheTatCaKH;
+    private static volatile long cacheTatCaKHAt = 0L;
+
+    public static void xoaCache() {
+        cacheTatCaKH = null;
+        cacheTatCaKHAt = 0L;
+    }
+
     public List<KhachHang> timKiem(String tuKhoa) throws SQLException {
+        boolean laTatCa = (tuKhoa == null || tuKhoa.trim().isEmpty());
+        long now = System.currentTimeMillis();
+        if (laTatCa && cacheTatCaKH != null && (now - cacheTatCaKHAt) < CACHE_TTL_MS) {
+            return new ArrayList<>(cacheTatCaKH);
+        }
         String sql = "SELECT * FROM khach_hang WHERE ho_ten LIKE ? OR so_dien_thoai LIKE ? OR cccd LIKE ? ORDER BY ma_kh";
         List<KhachHang> ds = new ArrayList<>();
         String q = "%" + (tuKhoa == null ? "" : tuKhoa.trim()) + "%";
@@ -19,7 +33,11 @@ public class KhachHangDAO {
                 while (rs.next()) ds.add(map(rs));
             }
         }
-        return ds;
+        if (laTatCa) {
+            cacheTatCaKH = ds;
+            cacheTatCaKHAt = now;
+        }
+        return new ArrayList<>(ds);
     }
 
     public KhachHang timTheoMa(String maKH) throws SQLException {
@@ -51,6 +69,7 @@ public class KhachHangDAO {
             ps.setString(11, kh.getHangKhach().name());
             ps.setDouble(12, kh.getTongChiTieu());
             ps.executeUpdate();
+            xoaCache();
         }
     }
 

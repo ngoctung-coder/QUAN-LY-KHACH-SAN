@@ -79,12 +79,12 @@ public class MainFrame extends JFrame {
         java.util.List<JButton> menuButtons = new java.util.ArrayList<>();
         java.util.List<String> fullLabels = new java.util.ArrayList<>();
         java.util.List<String> shortLabels = new java.util.ArrayList<>();
+        java.util.Set<String> loadedKeys = new java.util.HashSet<>();
 
-        java.util.function.BiConsumer<String[], JComponent> addMenuItem = (meta, comp) -> {
+        java.util.function.BiConsumer<String[], java.util.function.Supplier<JComponent>> addMenuItem = (meta, supplier) -> {
             String key = meta[0];
             String fullLabel = meta[1];
             String shortLabel = meta[2];
-            contentPanel.add(comp, key);
 
             JButton btn = new JButton(fullLabel);
             btn.setUI(new javax.swing.plaf.basic.BasicButtonUI());
@@ -101,6 +101,10 @@ public class MainFrame extends JFrame {
             btn.setToolTipText(fullLabel);
 
             btn.addActionListener(e -> {
+                if (!loadedKeys.contains(key)) {
+                    contentPanel.add(supplier.get(), key);
+                    loadedKeys.add(key);
+                }
                 cardLayout.show(contentPanel, key);
                 for (JButton b : menuButtons) {
                     b.setBackground(ThemeHMS.NAVY_DARK);
@@ -118,22 +122,22 @@ public class MainFrame extends JFrame {
         };
 
         if (tk == null || tk.coQuyen(ChucNang.QUAN_LY_PHONG)) {
-            addMenuItem.accept(new String[]{"PHONG", "Sơ đồ phòng", "P"}, new PhongPanel(tk != null ? tk.getVaiTro() : VaiTro.LE_TAN));
+            addMenuItem.accept(new String[]{"PHONG", "Sơ đồ phòng", "P"}, () -> new PhongPanel(tk != null ? tk.getVaiTro() : VaiTro.LE_TAN));
         }
         if (tk == null || tk.coQuyen(ChucNang.DAT_PHONG)) {
-            addMenuItem.accept(new String[]{"DAT_PHONG", "Đặt phòng", "ĐP"}, new DatPhongPanel());
+            addMenuItem.accept(new String[]{"DAT_PHONG", "Đặt phòng", "ĐP"}, DatPhongPanel::new);
         }
         if (tk == null || tk.coQuyen(ChucNang.CHECK_IN_OUT)) {
-            addMenuItem.accept(new String[]{"LUU_TRU", "Lưu trú & Check-out", "LT"}, new LuuTruPanel());
+            addMenuItem.accept(new String[]{"LUU_TRU", "Lưu trú & Check-out", "LT"}, LuuTruPanel::new);
         }
         if (tk == null || tk.coQuyen(ChucNang.QUAN_LY_KHO)) {
-            addMenuItem.accept(new String[]{"KHO", "Kho hàng", "KH"}, new KhoHangPanel());
+            addMenuItem.accept(new String[]{"KHO", "Kho hàng", "KH"}, KhoHangPanel::new);
         }
         if (tk == null || tk.coQuyen(ChucNang.XEM_BAO_CAO)) {
-            addMenuItem.accept(new String[]{"BAO_CAO", "Báo cáo doanh thu", "BC"}, new BaoCaoPanel());
+            addMenuItem.accept(new String[]{"BAO_CAO", "Báo cáo doanh thu", "BC"}, BaoCaoPanel::new);
         }
         if (tk == null || tk.coQuyen(ChucNang.QUAN_LY_TAI_KHOAN) || tk.coQuyen(ChucNang.QUAN_LY_NHAN_SU)) {
-            addMenuItem.accept(new String[]{"QUAN_TRI", "Quản trị & Nhân sự", "QT"}, new QuanTriPanel());
+            addMenuItem.accept(new String[]{"QUAN_TRI", "Quản trị & Nhân sự", "QT"}, QuanTriPanel::new);
         }
 
         if (!menuButtons.isEmpty()) {

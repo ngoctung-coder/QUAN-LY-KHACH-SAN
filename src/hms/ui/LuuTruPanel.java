@@ -490,11 +490,11 @@ public class LuuTruPanel extends JPanel {
                 return;
             }
             DefaultTableModel modelTB = new DefaultTableModel(
-                new String[]{"Mã TB", "Phòng", "Nhóm", "Tên thiết bị", "Tuổi thọ", "SL phòng", "Giá trị còn lại (1 cái, sàn 10%)", "Tình trạng", "SL hỏng/mất"}, 0
+                new String[]{"Mã TB", "Phòng", "Nhóm", "Tên thiết bị", "Tuổi thọ", "% hao mòn", "SL phòng", "Giá trị còn lại (1 cái, sàn 10%)", "Tình trạng", "SL hỏng/mất"}, 0
             ) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
-                    return column == 7 || column == 8;
+                    return column == 8 || column == 9;
                 }
             };
             java.time.LocalDate homNay = java.time.LocalDate.now();
@@ -502,6 +502,7 @@ public class LuuTruPanel extends JPanel {
                 modelTB.addRow(new Object[]{
                     tb.getMaThietBi(), tb.getSoPhong(), tb.getNhomThietBi().getTen(), tb.getTenThietBi(),
                     tb.getTuoiThoNam() + " năm",
+                    String.format("%.1f%%", tb.tinhPhanTramHaoMon(homNay)),
                     tb.getSoLuong(),
                     String.format("%,.0f đ", tb.tinhGiaTriConLai(homNay)),
                     tb.getTinhTrang(),
@@ -510,7 +511,7 @@ public class LuuTruPanel extends JPanel {
             }
             JTable tblTB = new JTable(modelTB);
             ThemeHMS.styleTable(tblTB);
-            tblTB.getColumnModel().getColumn(7).setCellEditor(new DefaultCellEditor(new JComboBox<>(TinhTrangThietBi.values())));
+            tblTB.getColumnModel().getColumn(8).setCellEditor(new DefaultCellEditor(new JComboBox<>(TinhTrangThietBi.values())));
 
             JTextField txtMienGiam = new JTextField("0");
             JPanel pnlMienGiam = new JPanel(new GridLayout(1, 2, 6, 4));
@@ -549,10 +550,10 @@ public class LuuTruPanel extends JPanel {
 
                 for (int i = 0; i < ds.size(); i++) {
                     ThietBiPhong tb = ds.get(i);
-                    TinhTrangThietBi tt = (TinhTrangThietBi) modelTB.getValueAt(i, 7);
+                    TinhTrangThietBi tt = (TinhTrangThietBi) modelTB.getValueAt(i, 8);
                     int slHong = 0;
                     if (tt != TinhTrangThietBi.BINH_THUONG) {
-                        slHong = Integer.parseInt(String.valueOf(modelTB.getValueAt(i, 8)).trim());
+                        slHong = Integer.parseInt(String.valueOf(modelTB.getValueAt(i, 9)).trim());
                         if (slHong <= 0 || slHong > tb.getSoLuong()) {
                             JOptionPane.showMessageDialog(this,
                                     "Số lượng hỏng/mất của " + tb.getTenThietBi() + " phải từ 1 đến " + tb.getSoLuong() + ".",
