@@ -36,6 +36,17 @@ public class LoaiPhong {
     public boolean isNgungSuDung() { return ngungSuDung; }
     public void setNgungSuDung(boolean ngungSuDung) { this.ngungSuDung = ngungSuDung; }
 
+    public static String tenTiengViet(String maLoai) {
+        if (maLoai == null) return "";
+        switch (maLoai.trim().toUpperCase()) {
+            case "STD": return "Phòng Đơn / Tiêu chuẩn (2 người)";
+            case "SUP": return "Phòng Đôi / Cao cấp (2 người)";
+            case "DLX": return "Phòng Sang trọng (3 người)";
+            case "SUT": return "Phòng Hạng sang / Gia đình (4 người)";
+            default:    return maLoai;
+        }
+    }
+
     @Override
-    public String toString() { return ma + " - " + ten + " (" + String.format("%,.0f", giaDem) + "đ/đêm)"; }
+    public String toString() { return tenTiengViet(ma) + " (" + String.format("%,.0f", giaDem) + "đ/đêm)"; }
 }

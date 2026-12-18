@@ -117,7 +117,9 @@ public class QuanLyDatPhongService {
             phieu.setMaPhieu(maPhieu);
             phieu.setMaKH(kh.getMaKH());
             NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
-            phieu.setMaNVLap(nv != null ? nv.getMaNV() : "NV03");
+            String maNVLap = (nv != null && nv.getMaNV() != null && !nv.getMaNV().trim().isEmpty() && !nv.getMaNV().startsWith("DEV_"))
+                    ? nv.getMaNV() : "NV03";
+            phieu.setMaNVLap(maNVLap);
             phieu.setNgayNhan(ngayNhan);
             phieu.setNgayTra(ngayTra);
             phieu.setKenhDat(kenhDat);

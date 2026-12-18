@@ -170,6 +170,16 @@ public class DatPhongPanel extends JPanel {
 
         JTextField txtSoPhong = new JTextField();
         JComboBox<String> cbMaLoai = new JComboBox<>(new String[]{"STD", "SUP", "DLX", "SUT"});
+        cbMaLoai.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value != null) {
+                    setText(LoaiPhong.tenTiengViet(value.toString()));
+                }
+                return this;
+            }
+        });
         DefaultListModel<String> modelPhongTrong = new DefaultListModel<>();
         JList<String> listPhongTrong = new JList<>(modelPhongTrong);
         listPhongTrong.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);

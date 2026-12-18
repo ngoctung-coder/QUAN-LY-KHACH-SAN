@@ -14,6 +14,20 @@ public class QuanLyLuuTruService {
     private final HoaDonDAO hoaDonDAO = new HoaDonDAO();
     private final PhongDAO phongDAO = new PhongDAO();
 
+    private String layMaNVHopLe() {
+        NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
+        String ma = (nv != null) ? nv.getMaNV() : null;
+        if (ma == null || ma.trim().isEmpty() || ma.startsWith("DEV_")) {
+            VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
+            if (vt == VaiTro.ADMIN) return "NV01";
+            if (vt == VaiTro.QUAN_LY) return "NV02";
+            if (vt == VaiTro.BUONG_PHONG) return "NV04";
+            if (vt == VaiTro.NHAN_VIEN_KHO) return "NV05";
+            return "NV03";
+        }
+        return ma;
+    }
+
     public LuuTru checkIn(PhieuDatPhong phieu, List<KhachOCung> khachOCungs, String soTheKhoa) throws NghiepVuException {
         if (phieu == null || phieu.getTrangThai() != TrangThaiDatPhong.DA_XAC_NHAN) {
             throw new NghiepVuException("Chỉ check-in phiếu ở trạng thái DA_XAC_NHAN (BR-08).");
@@ -46,8 +60,7 @@ public class QuanLyLuuTruService {
             lt.setThoiGianTraDuKien(phieu.getNgayTra().atTime(ThamSoHeThong.getInstance().getGioTraChuan()));
             lt.setTrangThai(TrangThaiLuuTru.DANG_O);
             lt.setSoTheKhoa(soTheKhoa);
-            NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
-            lt.setMaNVCheckIn(nv != null ? nv.getMaNV() : "NV03");
+            lt.setMaNVCheckIn(layMaNVHopLe());
 
             luuTruDAO.taoLuuTru(lt, khachOCungs);
             phieuDAO.capNhatTrangThai(phieu.getMaPhieu(), TrangThaiDatPhong.DA_NHAN_PHONG);
@@ -78,8 +91,7 @@ public class QuanLyLuuTruService {
             HoaDon hd = new HoaDon();
             hd.setMaHD("HDP" + UUID.randomUUID().toString().substring(0, 5).toUpperCase());
             hd.setMaLuuTru(lt.getMaLuuTru());
-            NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
-            hd.setMaNVLap(nv != null ? nv.getMaNV() : "NV03");
+            hd.setMaNVLap(layMaNVHopLe());
             hd.setTienPhong(tienPhong);
             hd.setTienDichVu(0);
             hd.setTienDenBu(0);
@@ -128,8 +140,7 @@ public class QuanLyLuuTruService {
             HoaDon hd = new HoaDon();
             hd.setMaHD("HDDV" + UUID.randomUUID().toString().substring(0, 4).toUpperCase());
             hd.setMaLuuTru(lt.getMaLuuTru());
-            NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
-            hd.setMaNVLap(nv != null ? nv.getMaNV() : "NV03");
+            hd.setMaNVLap(layMaNVHopLe());
             // Tiền phòng đã thu full khi Check-in; Check-out chỉ thu dịch vụ, đền bù và phụ phí trả muộn
             hd.setTienPhong(0);
             hd.setTienDichVu(tienDichVu);
@@ -204,8 +215,7 @@ public class QuanLyLuuTruService {
         }
         VaiTro vt = PhienDangNhap.getInstance().getVaiTroHienTai();
         if (vt == null) vt = VaiTro.LE_TAN;
-        NhanVien nv = PhienDangNhap.getInstance().getNhanVienHienTai();
-        String maNV = nv != null ? nv.getMaNV() : "NV03";
+        String maNV = layMaNVHopLe();
         try {
             PhieuDatPhong phieu = null;
             for (PhieuDatPhong item : phieuDAO.layTatCa()) {

@@ -169,7 +169,7 @@ public class PhongPanel extends JPanel implements PhongObserver {
             model.addRow(new Object[]{
                     p.getSoPhong(),
                     String.valueOf(p.getTang()),
-                    p.getMaLoai(),
+                    hms.model.LoaiPhong.tenTiengViet(p.getMaLoai()),
                     ttHieuLuc.getTen(),
                     moTaLich,
                     p.isNgungSuDung() ? "Có" : "Không"
@@ -503,7 +503,7 @@ public class PhongPanel extends JPanel implements PhongObserver {
         hms.dao.ThietBiPhongDAO tbDAO = new hms.dao.ThietBiPhongDAO();
 
         JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(this),
-                "Danh sách thiết bị Phòng " + soPhong + " (Loại " + phong.getMaLoai() + ")",
+                "Danh sách thiết bị Phòng " + soPhong + " (" + hms.model.LoaiPhong.tenTiengViet(phong.getMaLoai()) + ")",
                 Dialog.ModalityType.APPLICATION_MODAL);
         dlg.setSize(960, 500);
         dlg.setLocationRelativeTo(this);

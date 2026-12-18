@@ -35,8 +35,16 @@ public class AuthService {
     }
 
     public void dangNhapNhanhDev(VaiTro vaiTro) {
-        String maNV = "DEV_" + vaiTro.name();
-        NhanVien nv = NhanVienFactory.taoNhanVien(vaiTro, maNV, "Dev " + vaiTro.name());
+        String maNV;
+        switch (vaiTro) {
+            case ADMIN:         maNV = "NV01"; break;
+            case QUAN_LY:       maNV = "NV02"; break;
+            case LE_TAN:        maNV = "NV03"; break;
+            case BUONG_PHONG:   maNV = "NV04"; break;
+            case NHAN_VIEN_KHO: maNV = "NV05"; break;
+            default:            maNV = "NV03"; break;
+        }
+        NhanVien nv = NhanVienFactory.taoNhanVien(vaiTro, maNV, vaiTro.getTen());
         TaiKhoan tk = new TaiKhoan(vaiTro.name().toLowerCase(), maNV, "", vaiTro, false, 0);
         tk.setNhanVien(nv);
         PhienDangNhap.getInstance().dangNhap(tk, nv);
