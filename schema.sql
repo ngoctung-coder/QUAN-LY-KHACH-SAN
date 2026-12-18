@@ -350,7 +350,27 @@ INSERT IGNORE INTO phong (so_phong, tang, ma_loai, trang_thai, dien_tich, loai_g
 ('403', 4, 'DLX', 'TRONG', 34, 'Giường đôi lớn', 'Nam', 'Biển'), ('404', 4, 'DLX', 'TRONG', 34, '2 Giường đơn', 'Bắc', 'Thành phố'),
 ('405', 4, 'SUT', 'TRONG', 50, 'Giường đôi lớn', 'Đông Nam', 'Toàn cảnh'), ('406', 4, 'SUT', 'TRONG', 50, 'Giường đôi lớn', 'Đông', 'Biển'),
 ('407', 4, 'SUT', 'TRONG', 52, 'Giường đôi lớn', 'Nam', 'Biển'), ('408', 4, 'SUT', 'TRONG', 52, 'Giường đôi lớn', 'Tây', 'Toàn cảnh'),
-('409', 4, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông Nam', 'Toàn cảnh'), ('410', 4, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông', 'Toàn cảnh');
+('409', 4, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông Nam', 'Toàn cảnh'), ('410', 4, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông', 'Toàn cảnh'),
+('501', 5, 'STD', 'TRONG', 22, 'Giường đơn', 'Đông', 'Phố'), ('502', 5, 'STD', 'TRONG', 22, 'Giường đôi', 'Tây', 'Phố'),
+('503', 5, 'STD', 'TRONG', 22, 'Giường đơn', 'Nam', 'Sân vườn'), ('504', 5, 'STD', 'TRONG', 22, 'Giường đôi', 'Bắc', 'Phố'),
+('505', 5, 'STD', 'TRONG', 22, 'Giường đơn', 'Đông', 'Phố'), ('506', 5, 'STD', 'TRONG', 22, 'Giường đôi', 'Tây', 'Phố'),
+('507', 5, 'STD', 'TRONG', 22, 'Giường đơn', 'Nam', 'Sân vườn'), ('508', 5, 'STD', 'TRONG', 22, 'Giường đôi', 'Bắc', 'Phố'),
+('509', 5, 'STD', 'TRONG', 22, 'Giường đơn', 'Đông', 'Phố'), ('510', 5, 'STD', 'TRONG', 22, 'Giường đôi', 'Tây', 'Phố'),
+('601', 6, 'STD', 'TRONG', 22, 'Giường đơn', 'Đông', 'Phố'), ('602', 6, 'STD', 'TRONG', 22, 'Giường đôi', 'Tây', 'Phố'),
+('603', 6, 'STD', 'TRONG', 22, 'Giường đơn', 'Nam', 'Sân vườn'), ('604', 6, 'STD', 'TRONG', 22, 'Giường đôi', 'Bắc', 'Phố'),
+('605', 6, 'STD', 'TRONG', 22, 'Giường đơn', 'Đông', 'Phố'), ('606', 6, 'STD', 'TRONG', 22, 'Giường đôi', 'Tây', 'Phố'),
+('607', 6, 'SUP', 'TRONG', 28, 'Giường đôi', 'Đông', 'Thành phố'), ('608', 6, 'SUP', 'TRONG', 28, '2 Giường đơn', 'Tây', 'Thành phố'),
+('609', 6, 'SUP', 'TRONG', 28, 'Giường đôi', 'Nam', 'Hồ bơi'), ('610', 6, 'SUP', 'TRONG', 28, '2 Giường đơn', 'Bắc', 'Thành phố'),
+('701', 7, 'SUP', 'TRONG', 28, 'Giường đôi', 'Đông', 'Thành phố'), ('702', 7, 'SUP', 'TRONG', 28, '2 Giường đơn', 'Tây', 'Thành phố'),
+('703', 7, 'SUP', 'TRONG', 28, 'Giường đôi', 'Nam', 'Hồ bơi'), ('704', 7, 'SUP', 'TRONG', 28, '2 Giường đơn', 'Bắc', 'Thành phố'),
+('705', 7, 'SUP', 'TRONG', 28, 'Giường đôi', 'Đông', 'Thành phố'), ('706', 7, 'SUP', 'TRONG', 28, '2 Giường đơn', 'Tây', 'Thành phố'),
+('707', 7, 'DLX', 'TRONG', 36, 'Giường đôi lớn', 'Đông', 'Toàn cảnh'), ('708', 7, 'DLX', 'TRONG', 36, '2 Giường đơn', 'Tây', 'Toàn cảnh'),
+('709', 7, 'DLX', 'TRONG', 36, 'Giường đôi lớn', 'Nam', 'Hồ bơi'), ('710', 7, 'DLX', 'TRONG', 36, '2 Giường đơn', 'Bắc', 'Toàn cảnh'),
+('801', 8, 'DLX', 'TRONG', 36, 'Giường đôi lớn', 'Đông', 'Toàn cảnh'), ('802', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông Nam', 'Toàn cảnh'),
+('803', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông', 'Toàn cảnh'), ('804', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Nam', 'Toàn cảnh'),
+('805', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Tây Nam', 'Toàn cảnh'), ('806', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông', 'Toàn cảnh'),
+('807', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông Nam', 'Toàn cảnh'), ('808', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Nam', 'Toàn cảnh'),
+('809', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông', 'Toàn cảnh'), ('810', 8, 'SUT', 'TRONG', 55, 'Giường đôi lớn', 'Đông Nam', 'Toàn cảnh');
 
 INSERT IGNORE INTO bang_gia VALUES
 ('BG_CUOI_TUAN', 'Phụ thu cuối tuần', 'CUOI_TUAN', '2026-01-01', '2026-12-31', NULL, 1.2),
